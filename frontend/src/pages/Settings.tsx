@@ -1,12 +1,15 @@
 import { type ChangeEvent, useState } from 'react'
 
 import { Problem } from '../components/Problem'
+import { Screen } from '../components/Screen'
+import { Segmented } from '../components/Segmented'
 import type { Preferences, SiteData } from '../data/jobs'
-import { makeBackup, noteBackup, preferences, restoreBackup, useLastBackup, useTracker } from '../data/storage'
+import { appearance, makeBackup, noteBackup, preferences, restoreBackup, useLastBackup, useTracker } from '../data/storage'
 import { dateTime } from '../format'
 
 export function Settings({ data }: { data: SiteData }) {
   const value = preferences.use()
+  const look = appearance.use()
   const [error, setError] = useState<Error | null>(null)
   const edit = (change: Partial<Preferences>) => {
     try {
@@ -18,25 +21,29 @@ export function Settings({ data }: { data: SiteData }) {
   }
   const options = data.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)
   return (
-    <>
-      <h1>Settings</h1>
+    <Screen title="Settings">
       <div className="settings">
-        <label className="field">
-          The country you work from
-          <select value={value.home} onChange={(e) => edit({ home: e.target.value })}>{options}</select>
-          <small>Jobs open to this country, or to anyone, come first. After you move, change it here.</small>
-        </label>
-        <label className="field">
-          A country you plan to move to
-          <select value={value.future} onChange={(e) => edit({ future: e.target.value })}>
-            <option value="">None</option>{options}
-          </select>
-          <small>Jobs you could keep after moving get an extra mark.</small>
-        </label>
+        <h2>Where you work</h2>
+        <div className="group">
+          <label className="row">
+            The country you work from
+            <select value={value.home} onChange={(e) => edit({ home: e.target.value })}>{options}</select>
+          </label>
+          <label className="row">
+            A country you plan to move to
+            <select value={value.future} onChange={(e) => edit({ future: e.target.value })}>
+              <option value="">None</option>{options}
+            </select>
+          </label>
+        </div>
+        <p className="hint">Jobs open to the first country, or to anyone, come first. Jobs you could keep after moving get an extra mark.</p>
         {error ? <Problem error={error} /> : null}
+        <h2>Appearance</h2>
+        <Segmented label="Appearance" value={look} onChange={(next) => { try { appearance.write(next) } catch (problem) { setError(problem as Error) } }}
+          options={[{ value: 'system', name: 'Automatic' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }]} />
         <Backup />
       </div>
-    </>
+    </Screen>
   )
 }
 
@@ -73,10 +80,10 @@ function Backup() {
         Your tracker is kept only in this browser. Clearing the browser&rsquo;s data deletes it, and Safari does that by itself
         after 7 days without a visit. Download a backup to keep it safe, or to move it to another device.
       </p>
-      <p>{last ? `Last backup: ${dateTime(last)}` : 'No backup yet'}</p>
+      <p className="hint">{last ? `Last backup: ${dateTime(last)}` : 'No backup yet'}</p>
       <div className="form-actions">
-        <button type="button" className="primary" onClick={download} disabled={!count}>Download a backup</button>
-        <label className="button file">
+        <button type="button" className="pill" onClick={download} disabled={!count}>Download a backup</button>
+        <label className="pill quiet file">
           Restore a backup
           <input type="file" accept="application/json,.json" onChange={restore} />
         </label>

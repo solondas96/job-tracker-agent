@@ -1,4 +1,3 @@
-import '@fontsource-variable/instrument-sans'
 import './styles.css'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

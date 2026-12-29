@@ -1,28 +1,27 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import type { Job } from '../data/jobs'
 import { JobRow } from './JobRow'
 
-const PAGE_SIZE = 25
-type Props = { jobs: Job[]; page: number; onPage: (page: number) => void; empty: ReactNode }
+const STEP = 24
 
-export function JobResults({ jobs, page, onPage, empty }: Props) {
-  const pages = Math.max(1, Math.ceil(jobs.length / PAGE_SIZE))
-  const current = Math.min(page, pages)
+/** More rows appear as the end comes near. The button does the same for a keyboard. */
+export function JobResults({ jobs, empty }: { jobs: Job[]; empty: ReactNode }) {
+  const [shown, setShown] = useState(STEP)
+  const end = useRef<HTMLButtonElement>(null)
+  const more = shown < jobs.length
+  useEffect(() => {
+    if (!more) return
+    const watcher = new IntersectionObserver(([e]) => { if (e.isIntersecting) setShown((n) => n + STEP) }, { rootMargin: '600px' })
+    watcher.observe(end.current!)
+    return () => watcher.disconnect()
+  }, [more, shown])
   if (!jobs.length) return <div className="empty">{empty}</div>
+  const ids = jobs.map((job) => job.id)
   return (
     <>
-      <p className="total" role="status">{jobs.length === 1 ? '1 job' : `${jobs.length.toLocaleString()} jobs`}</p>
-      <ul className="jobs">
-        {jobs.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((job) => <JobRow key={job.id} job={job} />)}
-      </ul>
-      {pages > 1 ? (
-        <nav className="pager" aria-label="Pages">
-          <button type="button" disabled={current <= 1} onClick={() => onPage(current - 1)}>Previous</button>
-          <span>Page {current} of {pages}</span>
-          <button type="button" disabled={current >= pages} onClick={() => onPage(current + 1)}>Next</button>
-        </nav>
-      ) : null}
+      <ul className="jobs">{jobs.slice(0, shown).map((job) => <JobRow key={job.id} job={job} ids={ids} />)}</ul>
+      {more ? <button type="button" ref={end} className="more" onClick={() => setShown((n) => n + STEP)}>Show more</button> : null}
     </>
   )
 }

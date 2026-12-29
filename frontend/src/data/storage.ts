@@ -91,6 +91,16 @@ export function untrack(id: string) {
   tracker.write(rest)
 }
 
+/** Undo: return one job to exactly how it was. */
+export function putBack(id: string, entry: TrackerEntry | undefined) {
+  if (entry) tracker.write({ ...tracker.read(), [id]: entry })
+  else untrack(id)
+}
+
+export type Appearance = 'system' | 'light' | 'dark'
+const isAppearance = (value: unknown): value is Appearance => value === 'system' || value === 'light' || value === 'dark'
+export const appearance = store<Appearance>('job-tracker-appearance', 'system', isAppearance)
+
 export function makeBackup(): string {
   return JSON.stringify({ app: 'job-tracker', version: 1, settings: preferences.read(), tracker: tracker.read() }, null, 2)
 }

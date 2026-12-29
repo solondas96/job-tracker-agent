@@ -1,10 +1,14 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { type CSSProperties, type PointerEvent, useRef, useState } from 'react'
 
+import { colorsOf } from '../colors'
 import { useCountryNames } from '../data/hooks'
 import { canApply, type Job, labelFor } from '../data/jobs'
-import { preferences, track, untrack, useTracker } from '../data/storage'
+import { preferences } from '../data/storage'
+import { useSave } from '../data/useSave'
 import { ago, labelText, LEVELS, ROLES, salary, SOURCES, STATUSES } from '../format'
+import { Artwork } from './Artwork'
+import { Icon } from './Icon'
+import { JobLink } from './JobLink'
 
 export function CountryLabel({ job }: { job: Job }) {
   const names = useCountryNames()
@@ -33,53 +37,88 @@ export function SourceLinks({ job }: { job: Job }) {
 }
 
 export function SaveButton({ job }: { job: Job }) {
-  const entry = useTracker()[job.id]
-  const [failed, setFailed] = useState(false)
-  if (entry && entry.status !== 'saved') {
-    return <Link className="button" to={`/jobs/${job.id}`}>{STATUSES[entry.status]}</Link>
-  }
-  // Removing a saved job that has notes happens on its own page, where the notes are visible.
-  if (entry?.notes) return <Link className="button" to={`/jobs/${job.id}`}>Saved, with notes</Link>
-  const toggle = () => {
-    try {
-      if (entry) untrack(job.id)
-      else track(job, { status: 'saved', notes: '', applied_on: null, follow_up_on: null })
-      setFailed(false)
-    } catch {
-      setFailed(true)
-    }
+  const { entry, toggle } = useSave(job)
+  const name = `${job.title} at ${job.company}`
+  // A job with notes or further along is changed where those are visible, never by one tap here.
+  if (entry && (entry.status !== 'saved' || entry.notes)) {
+    return <span className="status-pill">{STATUSES[entry.status]}</span>
   }
   return (
-    <button type="button" aria-pressed={Boolean(entry)} aria-label={`Save ${job.title} at ${job.company}`} onClick={toggle}>
-      {failed ? 'Not saved, try again' : entry ? 'Saved' : 'Save'}
+    <button type="button" className="round save" aria-pressed={Boolean(entry)} aria-label={`Save ${name}`} onClick={toggle}>
+      <Icon name="bookmark" />
     </button>
   )
 }
 
-export function JobRow({ job }: { job: Job }) {
+export function ApplyButton({ job }: { job: Job }) {
+  return (
+    <a className="pill" href={job.apply_url} target="_blank" rel="noreferrer" aria-label={`Apply for ${job.title} at ${job.company}`}>Apply</a>
+  )
+}
+
+const SWIPE = 84
+
+export function JobRow({ job, ids }: { job: Job; ids: string[] }) {
+  const pay = salary(job)
+  const { entry, toggle } = useSave(job)
+  const locked = Boolean(entry && (entry.status !== 'saved' || entry.notes))
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
+  const [offset, setOffset] = useState(0)
+
+  // Touch only: pull a row to the right to save it, like marking an episode.
+  const down = (e: PointerEvent) => {
+    swiped.current = false
+    if (e.pointerType === 'touch' && !locked && e.clientX > 28) start.current = { x: e.clientX, y: e.clientY }
+  }
+  const moveTo = (e: PointerEvent) => {
+    if (!start.current) return
+    const x = e.clientX - start.current.x
+    if (offset || (x > 10 && x > Math.abs(e.clientY - start.current.y) * 1.5)) {
+      swiped.current = true
+      setOffset(Math.max(0, x < SWIPE ? x : SWIPE + (x - SWIPE) / 4))
+    }
+  }
+  const up = (save: boolean) => {
+    if (save && offset >= SWIPE) toggle()
+    start.current = null
+    setOffset(0)
+  }
+
+  return (
+    <li className={offset ? 'job swiping' : 'job'} style={{ '--x': `${offset}px` } as CSSProperties}
+      onPointerDown={down} onPointerMove={moveTo} onPointerUp={() => up(true)} onPointerCancel={() => up(false)}
+      onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); swiped.current = false } }}>
+      {offset ? <span className={offset >= SWIPE ? 'swipe ready' : 'swipe'} aria-hidden="true"><Icon name="bookmark" />{entry ? 'Remove' : 'Save'}</span> : null}
+      <div className="job-face">
+        <Artwork company={job.company} />
+        <div className="job-main">
+          <p className="when">{job.posted_at ? ago(job.posted_at) : 'New'}</p>
+          <h3><JobLink id={job.id} ids={ids} className="cover">{job.title}</JobLink></h3>
+          <p className="company"><strong>{job.company}</strong>{pay ? <span>{pay}</span> : null}</p>
+          <CountryLabel job={job} />
+          <p className="evidence">{job.evidence}</p>
+          <p className="facts"><span>{ROLES[job.role]}</span><span>{LEVELS[job.level]}</span><SourceLinks job={job} /></p>
+        </div>
+        <div className="job-actions"><SaveButton job={job} /><ApplyButton job={job} /></div>
+      </div>
+    </li>
+  )
+}
+
+/** A large, coloured card for a shelf. */
+export function JobCard({ job, ids }: { job: Job; ids: string[] }) {
+  const names = useCountryNames()
+  const { home } = preferences.use()
   const pay = salary(job)
   return (
-    <li className="job">
-      <div className="job-main">
-        <h3><Link to={`/jobs/${job.id}`}>{job.title}</Link></h3>
-        <p className="company">
-          <strong>{job.company}</strong>
-          {job.posted_at ? <span>Posted {ago(job.posted_at)}</span> : null}
-        </p>
-        <CountryLabel job={job} />
-        <p className="evidence">{job.evidence}</p>
-        <p className="facts">
-          <span>{ROLES[job.role]}</span>
-          <span>{LEVELS[job.level]}</span>
-          {pay ? <span>{pay}</span> : null}
-          <SourceLinks job={job} />
-        </p>
-      </div>
-      <div className="job-actions">
-        <SaveButton job={job} />
-        <a className="button primary" href={job.apply_url} target="_blank" rel="noreferrer"
-          aria-label={`Apply for ${job.title} at ${job.company}`}>Apply</a>
-      </div>
+    <li className="card" style={colorsOf(job.company)}>
+      <Artwork company={job.company} />
+      <p className="when">{labelText(labelFor(job, home), names.home)}</p>
+      <h3><JobLink id={job.id} ids={ids} className="cover">{job.title}</JobLink></h3>
+      <p>{job.company}</p>
+      <p className="card-facts">{pay || job.skills.slice(0, 3).join(', ') || ROLES[job.role]}</p>
+      <div className="card-actions"><ApplyButton job={job} /><SaveButton job={job} /></div>
     </li>
   )
 }
