@@ -147,3 +147,4 @@ tbody tr { border-top: 1px solid var(--line); }
 .button.file { position: relative; cursor: pointer; }
 .button.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
 .button.file:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.backup > * + * { margin-top: .75rem; }
