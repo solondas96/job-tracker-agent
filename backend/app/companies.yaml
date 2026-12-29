@@ -1,0 +1,219 @@
+# Companies whose own career sites are read every day.
+# Add one with `board: Name`, where `board` is the last part of the address of its job page:
+#   https://job-boards.greenhouse.io/gitlab   ->  greenhouse:  gitlab: GitLab
+#   https://jobs.lever.co/metabase            ->  lever:       metabase: Metabase
+#   https://jobs.ashbyhq.com/supabase         ->  ashby:       supabase: Supabase
+greenhouse:
+  canonical: Canonical
+  gitlab: GitLab
+  remotecom: Remote
+  elastic: Elastic
+  mongodb: MongoDB
+  cloudflare: Cloudflare
+  datadog: Datadog
+  affirm: Affirm
+  coinbase: Coinbase
+  stripe: Stripe
+  airbnb: Airbnb
+  reddit: Reddit
+  discord: Discord
+  dropbox: Dropbox
+  twilio: Twilio
+  okta: Okta
+  hashicorp: HashiCorp
+  grafanalabs: Grafana Labs
+  fivetran: Fivetran
+  databricks: Databricks
+  confluent: Confluent
+  cockroachlabs: Cockroach Labs
+  starburst: Starburst
+  dbtlabsinc: dbt Labs
+  clickhouse: ClickHouse
+  thumbtack: Thumbtack
+  instacart: Instacart
+  lyft: Lyft
+  samsara: Samsara
+  fingerprint: Fingerprint
+  nearform: Nearform
+  precisionaq: Precision AQ
+  zetaglobal: Zeta Global
+  betterhelpcom: BetterHelp
+  patientpoint: PatientPoint
+  oura: Oura
+  newsela: Newsela
+  webflow: Webflow
+  calendly: Calendly
+  duolingo: Duolingo
+  figma: Figma
+  asana: Asana
+  brex: Brex
+  chime: Chime
+  gusto: Gusto
+  robinhood: Robinhood
+  sofi: SoFi
+  toast: Toast
+  wikimedia: Wikimedia Foundation
+  mozilla: Mozilla
+  automatticcareers: Automattic
+  sourcegraph91: Sourcegraph
+  postman: Postman
+  jumpcloud: JumpCloud
+  okx: OKX
+  capco: Capco
+  doubleverify: DoubleVerify
+  inmobi: InMobi
+  phonepe: PhonePe
+  groww: Groww
+  druva: Druva
+  superside: Superside
+  xapo61: Xapo Bank
+  consensys: Consensys
+  bitmex: BitMEX
+  hightouch: Hightouch
+  sigmacomputing: Sigma Computing
+  andela: Andela
+  avepoint: AvePoint
+  ethoslife: Ethos
+  axle: Axle
+  layerhealth: Layer Health
+  newengeninc: New Engen
+  nansen: Nansen
+  truelogic: Truelogic
+  adikteev: Adikteev
+  veeam: Veeam
+  temporaltechnologies: Temporal
+  narvar: Narvar
+  cribl: Cribl
+  singlestore: SingleStore
+  yugabyte: Yugabyte
+  dremio: Dremio
+  scylladb: ScyllaDB
+  influxdata: InfluxData
+  starrocks: CelerData
+  vercel: Vercel
+  netlify: Netlify
+  pagerduty: PagerDuty
+  sumologic: Sumo Logic
+  sezzle: Sezzle
+  wpengine: WP Engine
+  bjakcareer: Bjak
+  razorpaysoftwareprivatelimited: Razorpay
+  smartsheet: Smartsheet
+  tide: Tide
+  wise: Wise
+  careem: Careem
+  tabby: Tabby
+  tamara: Tamara
+  mural: Mural
+  aircall: Aircall
+  intercom: Intercom
+  typeform: Typeform
+  getyourguide: GetYourGuide
+  hellofresh: HelloFresh
+  deliveryhero: Delivery Hero
+lever:
+  metabase: Metabase
+  binance: Binance
+  spotify: Spotify
+  palantir: Palantir
+  floqast: FloQast
+  nium: Nium
+  aledade: Aledade
+  thinkahead: AHEAD
+  brillio-2: Brillio
+  qonto: Qonto
+  ledger: Ledger
+  veeva: Veeva
+  egnyte: Egnyte
+  sonatype: Sonatype
+  crypto: Crypto.com
+  certifyos: CertifyOS
+  mistral: Mistral AI
+  zerotomastery: Zero To Mastery
+  wikimedia: Wikimedia
+  matchgroup: Match Group
+  coupa: Coupa
+  weloglobal: Welo Global
+  octoenergy: Octopus Energy
+  pattern: Pattern
+  zeta: Zeta
+  cred: CRED
+  meesho: Meesho
+  paytm: Paytm
+  fampay: FamPay
+  mindtickle: Mindtickle
+  upgrad: upGrad
+  shyftlabs: ShyftLabs
+  dexterity: Dexterity
+  tryjeeves: Jeeves
+  clari: Clari
+  sysdig: Sysdig
+  toptal: Toptal
+  kraken123: Kraken
+ashby:
+  supabase: Supabase
+  trust-wallet: Trust Wallet
+  zapier: Zapier
+  deel: Deel
+  airwallex: Airwallex
+  elevenlabs: ElevenLabs
+  livekit: LiveKit
+  imprint: Imprint
+  cow-dao: CoW DAO
+  everfield: Everfield
+  outmarket: Outmarket AI
+  bidgely-inc: Bidgely
+  snowflake: Snowflake
+  fullstory: Fullstory
+  workos: WorkOS
+  posthog: PostHog
+  linear: Linear
+  notion: Notion
+  ramp: Ramp
+  openai: OpenAI
+  airbyte: Airbyte
+  motherduck: MotherDuck
+  montecarlodata: Monte Carlo
+  hex: Hex
+  lightdash: Lightdash
+  dagsterlabs: Dagster Labs
+  prefect: Prefect
+  kraken.com: Kraken
+  clickhouse: ClickHouse
+  confluent: Confluent
+  cohere: Cohere
+  langchain: LangChain
+  pinecone: Pinecone
+  weaviate: Weaviate
+  qdrant: Qdrant
+  n8n: n8n
+  replit: Replit
+  sentry: Sentry
+  kayak: KAYAK
+  gen-digital: Gen Digital
+  tourlane: Tourlane
+  liqid-lig: LIQID
+  higgsfieldai: Higgsfield
+  solace: Solace
+  oyster: Oyster
+  safetywing: SafetyWing
+  buffer: Buffer
+  doist: Doist
+  chainlink-labs: Chainlink Labs
+  paxos: Paxos
+  alchemy: Alchemy
+  sardine: Sardine
+  plaid: Plaid
+  vanta: Vanta
+  sierra: Sierra
+  eightsleep: Eight Sleep
+  super.com: Super.com
+  joko: Joko
+  smartcat: Smartcat
+  multiverse: Multiverse
+  docker: Docker
+  oneschema: OneSchema
+  atlan: Atlan
+  omni: Omni
+  truelayer: TrueLayer
+  semrush: Semrush

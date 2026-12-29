@@ -1,0 +1,75 @@
+import re
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Protocol
+
+import httpx
+
+
+@dataclass
+class RawPosting:
+    external_id: str
+    url: str
+    title: str
+    company: str
+    description: str  # plain text
+    apply_url: str = ""
+    locations: list[str] = field(default_factory=list)
+    worldwide_claim: bool = False
+    remote: bool = True
+    posted_at: datetime | None = None
+    salary_min: int | None = None
+    salary_max: int | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
+    salary_text: str = ""
+
+
+class Feed(Protocol):
+    source: str  # "greenhouse"
+    name: str  # "greenhouse:gitlab"
+    site: str  # shown to people: "GitLab careers"
+    from_employer: bool
+    complete: bool  # True when one fetch returns every open job, so a missing job has closed
+
+    def fetch(self, client: httpx.Client) -> list[RawPosting]: ...
+
+    def find_closed(self, client: httpx.Client, external_ids: list[str]) -> set[str]:
+        """For feeds that are not complete: which of these jobs are known to be closed."""
+        ...
+
+
+def from_timestamp(value: float | int | str | None, *, milliseconds: bool = False) -> datetime | None:
+    try:
+        number = float(value)  # type: ignore[arg-type]
+        return datetime.fromtimestamp(number / (1000 if milliseconds else 1), UTC)
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
+def from_iso(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace(" ", "T", 1))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def to_int(value) -> int | None:
+    try:
+        number = int(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if 0 < number < 2_000_000_000 else None
+
+
+REMOTE_WORD = re.compile(r"\b(remote|home[- ]?based|work from home|wfh|distributed|anywhere|worldwide)\b", re.I)
+
+
+def remote_segments(location: str) -> list[str]:
+    """ "London; Remote" offers an office or remote work, so only the remote part limits a remote hire."""
+    parts = [p.strip() for p in re.split(r"[;|•]|\s+or\s+|\s/\s", location) if p.strip()]
+    remote = [p for p in parts if REMOTE_WORD.search(p)]
+    return remote if remote and len(remote) < len(parts) else ([location] if location else [])

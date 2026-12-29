@@ -1,0 +1,90 @@
+"""Decide from the job title whether a job is one of the wanted roles, and at what level."""
+
+import re
+from dataclasses import dataclass
+
+
+def rx(pattern: str) -> re.Pattern[str]:
+    return re.compile(pattern, re.IGNORECASE)
+
+
+# Titles that share words with data engineering but are different work, too junior, or people management.
+EXCLUDED = rx(
+    r"\bdata[- ]?cent(er|re)s?\b|\bdata entry\b|\bmechanical\b|\bcivil\b|\belectrical\b|\bannotat|\btrainer\b"
+    r"|\bintern(ship)?\b|\bjunior\b|\bjr\b|\bassociate\b|\bgraduate\b|\bentry[- ]level\b|\btrainee\b|\bco-?op\b"
+    r"|\bapprentice|\bworking student\b|\bwerkstudent"
+    r"|\b(product|program|project|account|delivery|engineering|people|general) manager\b"
+    r"|\bmanager\b|\bdirector\b|\bvice president\b|\bvp\b|\bhead of\b|\bchief\b"
+    r"|\bsales\b|\bpre-?sales\b|\brecruiter\b|\bsolutions? engineer\b|\bsupport engineer\b|\bcustomer\b"
+    r"|\btalent (pool|community)\b|\bspontaneous\b|\bfuture opportunit"
+    r"|\bdata migration\b|\bmaster data\b|\btest data\b"
+)
+
+DATA = r"(?:big data|data)"
+ENG = r"(?:engineers?|engineering|developers?|specialists?|consultants?|leads?)"
+
+FAMILIES: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "ai_data",
+        rx(
+            r"\b(data|analytics)\s*(and|&|/|\+|,)\s*(ai|ml|machine learning|artificial intelligence)\s+"
+            r"(platform\s+|solutions?\s+)?(engineer|architect|developer)"
+            r"|\b(ai|ml|machine learning|genai|llm|agentic)\s*(and|&|/|\+|,)?\s*(ops\s+)?data\s+"
+            r"(platform\s+)?(engineer|architect|developer)"
+            r"|\bdata engineer\w*\b.*\b(ai|ml|genai|llm|machine learning|agentic)\b"
+        ),
+    ),
+    (
+        "data_architect",
+        rx(
+            r"\bdata\b[\w\s&/,-]{0,30}\barchitect(ure)?\b|\barchitect\b[\s,:–-]+(big )?data\b"
+            r"|\b(databricks|snowflake|lakehouse) architect\b"
+        ),
+    ),
+    (
+        "data_platform",
+        rx(
+            rf"\b(data|analytics|lakehouse|databricks|snowflake)\s+(platforms?|infrastructure|infra)\b"
+            rf"[\w\s&/,-]{{0,20}}\b{ENG}\b"
+            rf"|\b(engineer|developer)\b.{{0,30}}\bdata (platforms?|infrastructure|infra)\b"
+            r"|\bdataops\b.*\bengineer|\bdata reliability engineer"
+        ),
+    ),
+    (
+        "data_engineer",
+        rx(
+            rf"\b{DATA}\s*(software\s+|pipeline\s+|warehouse\s+|warehousing\s+|integration\s+|lake\s+)?"
+            r"(engineer|engineers|engineering|developer)\b"
+            r"|\bdata\s*(&|and)\s*analytics engineer"
+            r"|\betl\b.{0,12}\b(engineer|developer)\b"
+            r"|\bsoftware (development )?engineer\w*\b.{0,30}[\s,(–-]data( engineering)?\s*\)?$"
+            r"|\b(databricks|snowflake|spark|pyspark|hadoop|dbt|kafka|airflow)\b.{0,20}\b(engineer|developer)\b"
+        ),
+    ),
+    ("analytics_engineer", rx(r"\banalytics engineer(ing)?\b")),
+]
+
+LEVELS: list[tuple[str, re.Pattern[str]]] = [
+    ("principal", rx(r"\bprincipal\b|\bdistinguished\b|\bfellow\b")),
+    ("staff", rx(r"\bstaff\b")),
+    ("lead", rx(r"\blead\b|\bleader\b")),
+    ("senior", rx(r"\bsenior\b|\bsr\b|\bsnr\b|\bexpert\b|\b(iii|iv)\b")),
+]
+
+
+@dataclass(frozen=True)
+class RoleMatch:
+    role: str
+    level: str
+
+
+def match_role(title: str) -> RoleMatch | None:
+    if EXCLUDED.search(title):
+        return None
+    role = next((name for name, pattern in FAMILIES if pattern.search(title)), None)
+    if role is None:
+        return None
+    level = next((name for name, pattern in LEVELS if pattern.search(title)), None)
+    if level is None:
+        level = "architect" if role == "data_architect" else "unstated"
+    return RoleMatch(role, level)
