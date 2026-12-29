@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+
+import { JobResults } from '../components/JobResults'
+import { JobCard } from '../components/JobRow'
+import { Screen } from '../components/Screen'
+import { Segmented } from '../components/Segmented'
+import { Shelf } from '../components/Shelf'
+import { findJobs, type Job, newJobs, NO_FILTERS, type SiteData } from '../data/jobs'
+import { preferences } from '../data/storage'
+import { dateTime, todayInWords } from '../format'
+
+/** At most one per company, so one employer cannot fill the shelf. */
+function best(jobs: Job[]): Job[] {
+  const seen = new Set<string>()
+  return jobs.filter((job) => !seen.has(job.company) && seen.add(job.company)).slice(0, 10)
+}
+
+export function Today({ data }: { data: SiteData }) {
+  const where = preferences.use()
+  const [view, setView] = useState<'open' | 'unclear'>('open')
+  const fresh = newJobs(data)
+  const open = findJobs(fresh, where, NO_FILTERS)
+  const vague = findJobs(fresh, where, { ...NO_FILTERS, labels: ['unclear'] })
+  const run = data.runs[0]
+  // On a quiet day the shelf still has something good on it.
+  const top = best(open.length >= 3 ? open : findJobs(data.jobs, where, NO_FILTERS))
+
+  return (
+    <Screen title="Today" eyebrow={todayInWords()}>
+      <p className="lead">
+        {open.length === 1 ? '1 new job' : `${open.length} new jobs`} you can apply for. Checked {dateTime(run.started_at)}.{' '}
+        {run.status !== 'ok' ? <Link to="/sources">Some sources had problems</Link> : null}
+      </p>
+      {top.length ? (
+        <Shelf title="Best matches">{top.map((job) => <JobCard key={job.id} job={job} ids={top.map((j) => j.id)} />)}</Shelf>
+      ) : null}
+      <div className="section-head">
+        <h2>New jobs</h2>
+        <Segmented label="Which new jobs" value={view} onChange={setView} options={[
+          { value: 'open', name: <>Open to you <span className="count">{open.length}</span></> },
+          { value: 'unclear', name: <>Country unclear <span className="count">{vague.length}</span></> },
+        ]} />
+      </div>
+      <JobResults key={view} jobs={view === 'open' ? open : vague}
+        empty={<><h3>Nothing new here today</h3><p>The next check runs at 7:10 AM India time.</p><Link className="pill" to="/jobs">Browse all jobs</Link></>} />
+    </Screen>
+  )
+}

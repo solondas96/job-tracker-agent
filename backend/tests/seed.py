@@ -24,6 +24,11 @@ class SeedFeed:
         return set()
 
 
+NAMES = """Adatum,Alpine Loop,Birchwell,Bluefin Labs,Brightlane,Cedarworks,Cobalt Yard,Coho,Copperline,Driftwood AI,Elm & Oak,
+Fourth Coffee,Glasshouse,Graphite Bay,Harbourline,Ironbark,Juniper Row,Kestrel Data,Lamna,Litware,Marigold,Nod,Orchard Nine,
+Proseware,Quillstone,Relecloud,Saltmarsh,Trey,VanArsdel,Wingtip""".replace("\n", "").split(",")
+
+
 def job(id, title, company, locations=(), description="Build and run data pipelines.", days=0, **extra):
     url = f"https://example.com/jobs/{id}"
     posted = datetime.now(UTC) - timedelta(days=days)
@@ -50,7 +55,7 @@ def main() -> None:
         job("h2", "Senior Data Architect", "Contoso", ["India", "United Arab Emirates"], days=1),
         job("h3", "Lead Data & AI Engineer", "Fabrikam", worldwide_claim=True, days=3),
         job("h4", "Staff Data Platform Engineer", "Tailspin", ["Remote"], days=1),
-        *(job(f"m{i}", "Senior Data Engineer", f"Company {i:02}", ["India"], days=5 + i) for i in range(30)),
+        *(job(f"m{i}", "Senior Data Engineer", NAMES[i], ["India"], days=5 + i) for i in range(30)),
     ]
     feeds = [
         SeedFeed("greenhouse:northwind", "Northwind careers", northwind),

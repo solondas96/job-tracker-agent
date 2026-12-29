@@ -70,3 +70,9 @@ export function salary(job: Job): string {
 /** True once the whole day is over where the person is. */
 export const isPast = (date: string | null, now = Date.now()) =>
   date !== null && new Date(`${date}T23:59:59`).getTime() < now
+
+/** Due within three days, or already late. */
+export const isSoon = (date: string | null) => isPast(date, Date.now() + 3 * 86_400_000)
+
+export const todayInWords = () =>
+  new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })

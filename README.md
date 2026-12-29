@@ -3,6 +3,40 @@
 Finds new remote senior data engineering jobs every day, says who can apply from where, and tracks your applications.
 It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracker-agent/>
 
+## Using it
+
+![Today, with the best matches in coloured cards](docs/today.png)
+
+| Screen | What it is for |
+| --- | --- |
+| **Today** | Jobs found since the last check, best matches first. Jobs whose country is unclear are listed apart. |
+| **Browse** | Every open job. Search by company, tool or title, pick a role, or filter by country, level and salary. |
+| **Tracker** | Your applications, from Saved to Offer or Rejected, with notes and follow-up dates. |
+| **Sources** | Which job boards and company sites worked in the last check, and why any failed. |
+| **Settings** | The country you work from, the one you plan to move to, light or dark, and your backup. |
+
+Open a job to see who can apply and why the app thinks so, then follow it in the tracker. Changes save as you type.
+
+| To do this | On a computer | On a phone |
+| --- | --- | --- |
+| Save a job | Press the bookmark | Press the bookmark, or swipe the row right |
+| Search | Press `/` | Open Browse |
+| Go to the next or previous job | Up and down arrow keys, or the arrows at the top | The arrows at the top |
+| Close a job | `Esc` | Pull the sheet down |
+| Move an application | Drag its card, or use its menu | Use its menu |
+| Take back a change | Press Undo in the message that appears | The same |
+
+![The tracker board](docs/tracker.png)
+![Today, a job, Browse and the tracker on a phone, in light and dark](docs/phone.png)
+
+The jobs in these pictures are made up.
+
+**Your notes.** The job list is public, but your notes and settings are kept only in your browser. Clearing the browser's
+data deletes them, and Safari does that by itself after 7 days without a visit, so download a backup from Settings.
+
+**As an app.** On an iPhone, choose Share, then Add to Home Screen. In Safari on a Mac, choose File, then Add to Dock. The
+installed app keeps its own notes, so download a backup in the browser first and restore it in the app.
+
 ## How it works
 
 - **Back end** (`backend/`, Python). Every day at 7:10 AM India time, a GitHub Actions job reads Himalayas, Jobicy and
@@ -10,8 +44,6 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
   on several sites, and writes one file, `data/jobs.json`. It starts from the file published the day before.
 - **Front end** (`frontend/`, React). The screens read that file. They are published to GitHub Pages together.
 - The two share only the file format in `backend/app/site_data.py`. The front end's types are made from it.
-
-The job list is public. Your notes and settings are kept only in your browser. Download a backup from Settings.
 
 ## Setting it up
 
@@ -27,6 +59,7 @@ If a daily check fails, the site keeps the last good list, GitHub sends an email
 | Job titles | `backend/app/matching/roles.py` |
 | Company career sites | `backend/app/companies.yaml` (the name in the address of their Greenhouse, Lever or Ashby page) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
+| Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |
 | Time of the daily check | `cron` in `.github/workflows/daily.yml`, in UTC |
 
 Pushing a change to the sources or rules on a branch runs **Check live job feeds**, which prints what each source returns.
@@ -43,6 +76,8 @@ npm run dev      # the screens, with the file above
 npm test         # unit tests
 npm run e2e      # browser tests on made-up jobs
 ```
+
+`SHOTS=/tmp/shots npm run e2e` also saves a picture of every screen, which is where the ones in `docs/` come from.
 
 After changing `site_data.py`, run `uv run python -m app.site_data ../frontend/contract.json` and then `npm run types`.
 

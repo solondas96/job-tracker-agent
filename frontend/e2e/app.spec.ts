@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   problems = []
   page.on('pageerror', (error) => problems.push(error.message))
   await page.goto('')
-  await expect(page.getByRole('heading', { name: 'New today' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
 })
 
 test.afterEach(async ({ page }) => {
@@ -31,13 +31,13 @@ test('new jobs open to India come first, once each, with the reason shown', asyn
   await expect(row(page, 'Senior Data Architect', 'Contoso')).toContainText('Also United Arab Emirates')
   await expect(row(page, 'Data & AI Engineer', 'Fabrikam')).toContainText('Worldwide')
   await expect(row(page, 'Lead Data Engineer', 'Northwind')).toHaveCount(0)
-  await expect(page.getByText('Tailspin')).toHaveCount(0)
+  await expect(page.locator('.jobs').getByText('Tailspin')).toHaveCount(0)
   await page.getByRole('button', { name: /Country unclear/ }).click()
   await expect(row(page, 'Staff Data Platform Engineer', 'Tailspin')).toBeVisible()
 })
 
 test('search and filters survive a reload', async ({ page }) => {
-  await page.getByRole('link', { name: 'All jobs' }).click()
+  await page.getByRole('link', { name: 'Browse' }).click()
   await page.getByLabel('Search').fill('contoso')
   await expect(page.locator('li.job')).toHaveCount(1)
   await page.reload()
@@ -45,60 +45,130 @@ test('search and filters survive a reload', async ({ page }) => {
   await expect(page.locator('li.job')).toHaveCount(1)
   await page.getByRole('button', { name: 'Clear all filters' }).click()
   await expect(page.getByLabel('Search')).toHaveValue('')
-  await expect(page.getByText('Page 1 of 2')).toBeVisible()
-  await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByText('Page 2 of 2')).toBeVisible()
+  await expect(page.locator('li.job').first()).toBeVisible()
+  await page.locator('li.job').last().scrollIntoViewIfNeeded()
+  await expect(page.locator('li.job')).toHaveCount(33)
 
-  const details = page.locator('.filters details')
-  if ((await details.getAttribute('open')) === null) await details.locator('summary').click()
-  await page.getByLabel('Not open to India').click()
-  await expect(page.getByLabel('Not open to India')).toBeChecked()
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await page.getByRole('checkbox', { name: 'Not open to India' }).click()
+  await page.getByRole('button', { name: 'Show 1 job' }).click()
   await expect(row(page, 'Lead Data Engineer', 'Northwind')).toContainText('Not open to India')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('a filter set right after a search is kept, and Back brings the search back', async ({ page }) => {
   await page.goto('jobs')
-  const details = page.locator('.filters details')
-  if ((await details.getAttribute('open')) === null) await details.locator('summary').click()
+  const role = (name: string) => page.getByRole('group', { name: 'Role' }).getByRole('button', { name })
   await page.getByLabel('Search').fill('contoso')
-  await page.getByRole('checkbox', { name: 'Data architect', exact: true }).click()
-  await page.getByRole('checkbox', { name: 'Senior', exact: true }).click()
-  await expect(page).toHaveURL(/role=data_architect.*level=senior.*q=contoso/)
-  await expect(page.getByRole('checkbox', { name: 'Data architect', exact: true })).toBeChecked()
+  await role('Data architect').click()
+  await role('Data platform').click()
+  await expect(page).toHaveURL(/^(?=.*q=contoso)(?=.*role=data_architect&role=data_platform)/)
+  await expect(role('Data architect')).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Clear all filters' }).click()
-  await page.getByRole('checkbox', { name: 'Lead', exact: true }).click()
+  await role('Data and AI').click()
   await page.waitForTimeout(400) // longer than the search waits
-  await expect(page.getByRole('checkbox', { name: 'Lead', exact: true })).toBeChecked()
+  await expect(role('Data and AI')).toHaveAttribute('aria-pressed', 'true')
   await page.goBack()
   await page.goBack()
   await expect(page.getByLabel('Search')).toHaveValue('contoso')
 })
 
-test('a job can be tracked from saved to applied, with notes', async ({ page }) => {
-  await page.getByRole('button', { name: 'Save Senior Data Architect at Contoso' }).click()
-  await expect(page.getByRole('button', { name: 'Save Senior Data Architect at Contoso' })).toHaveText('Saved')
-  await page.getByRole('link', { name: 'Senior Data Architect', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Read and apply on the original site' })).toHaveAttribute('href', /example\.com/)
-  await page.getByLabel('Status').selectOption('applied')
-  await expect(page.getByLabel('Applied on')).not.toHaveValue('')
-  await page.getByLabel('Follow up on').fill('2020-01-02')
-  await page.getByLabel('Notes').fill('Spoke to the recruiter')
-  await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.getByRole('status')).toHaveText('Saved')
+const save = (page: Page) => page.locator('.jobs').getByRole('button', { name: `Save ${architect}` })
+const openJob = (page: Page, title: string) => page.locator('.jobs').getByRole('link', { name: title, exact: true }).first().click()
 
-  await page.getByRole('link', { name: 'My tracker' }).click()
-  await expect(page.getByRole('heading', { name: /Applied/ })).toBeVisible()
-  await expect(page.getByText('Spoke to the recruiter')).toBeVisible()
-  await expect(page.getByText(/Follow-up was due/)).toBeVisible()
-  await page.getByLabel('Status of Senior Data Architect at Contoso').selectOption('interviewing')
-  await expect(page.getByRole('heading', { name: /Interviewing/ })).toBeVisible()
-  await expect(page.getByText('Spoke to the recruiter')).toBeVisible()
+test('a job can be tracked from saved to applied, with notes', async ({ page }) => {
+  await save(page).click()
+  await expect(save(page)).toHaveAttribute('aria-pressed', 'true')
+  await openJob(page, 'Senior Data Architect')
+  const job = page.getByRole('dialog', { name: 'Job' })
+  await expect(job.getByRole('link', { name: 'Read and apply on the original site' })).toHaveAttribute('href', /example\.com/)
+  await job.getByRole('button', { name: 'Applied', exact: true }).click()
+  await expect(job.getByLabel('Applied on')).not.toHaveValue('')
+  await job.getByLabel('Follow up on').fill('2020-01-02')
+  await job.getByLabel('Notes').fill('Spoke to the recruiter')
+  await expect(job.getByRole('status')).toHaveText('Saved')
+  await job.getByRole('button', { name: 'Close' }).click()
+  await expect(job).toHaveCount(0)
+  await expect(page).toHaveURL(/job-tracker-agent\/$/)
+
+  await page.getByRole('link', { name: /^Tracker/ }).click()
+  await expect(page.getByRole('heading', { name: 'Applied 1' })).toBeVisible()
+  await expect(page.locator('.board').getByText(/Follow-up was due/)).toBeVisible()
+  await page.getByLabel(`Status of ${architect}`).selectOption('interviewing')
+  await expect(page.getByRole('heading', { name: 'Interviewing 1' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByRole('heading', { name: 'Applied 1' })).toBeVisible()
   await page.reload()
   await expect(page.getByText('Spoke to the recruiter')).toBeVisible()
 })
 
+test('jobs can be stepped through without going back to the list', async ({ page }) => {
+  await page.locator('.jobs').getByRole('link').first().click()
+  const job = page.getByRole('dialog', { name: 'Job' })
+  const title = () => job.getByRole('heading', { level: 1 }).innerText()
+  const first = await title() + page.url()
+  await expect(job.getByRole('button', { name: 'Previous job' })).toBeDisabled()
+  await job.getByRole('button', { name: 'Next job' }).click()
+  await expect.poll(async () => (await title()) + page.url()).not.toBe(first)
+  await page.keyboard.press('ArrowUp')
+  await expect.poll(async () => (await title()) + page.url()).toBe(first)
+  await page.reload()
+  await expect(job).toBeVisible()
+  await page.goBack()
+  await expect(job).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
+})
+
+test('a card can be dragged to another column', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'A phone uses the menu on the card')
+  await save(page).click()
+  await page.getByRole('link', { name: /^Tracker/ }).click()
+  await page.locator('.tracked').dragTo(page.locator('.column.offer'))
+  await expect(page.getByRole('heading', { name: 'Offer 1' })).toBeVisible()
+})
+
+test('touch: pulling a row saves it, and pulling the sheet down closes it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Touch only')
+  const pull = async (x: number, y: number, dx: number, dy: number) => {
+    const touch = await page.context().newCDPSession(page)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    for (let i = 1; i <= 8; i++) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }] })
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  const target = row(page, 'Senior Data Architect', 'Contoso')
+  await target.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(600) // the entrance animation
+  const box = (await target.boundingBox())!
+  await pull(box.x + 80, box.y + 50, 180, 4)
+  await expect(save(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await openJob(page, 'Senior Data Architect')
+  const sheet = page.getByRole('dialog', { name: 'Job' })
+  await page.waitForTimeout(600)
+  const top = (await sheet.boundingBox())!
+  await pull(top.x + top.width / 2, top.y + 12, 0, 320)
+  await expect(sheet).toHaveCount(0)
+})
+
+test('notes saved by the first version are still there', async ({ page }) => {
+  const [job] = (await (await page.request.get('data/jobs.json')).json()).jobs
+  // Exactly what version 1 wrote.
+  await page.evaluate((job) => {
+    localStorage.setItem('job-tracker-notes', JSON.stringify({
+      [job.id]: { status: 'applied', notes: 'From version 1', applied_on: '2026-12-30', follow_up_on: null, job, updated_at: '2026-12-30T02:30:00.000Z' },
+    }))
+    localStorage.setItem('job-tracker-settings', JSON.stringify({ home: 'AE', future: '' }))
+  }, job)
+  await page.goto('tracker')
+  await expect(page.getByText('From version 1')).toBeVisible()
+  await page.goto('settings')
+  await expect(page.getByLabel('The country you work from')).toHaveValue('AE')
+})
+
 test('a backup brings the tracker back in an empty browser', async ({ page, browser, baseURL }) => {
-  await page.getByRole('button', { name: `Save ${architect}` }).click()
+  await save(page).click()
   await page.getByRole('link', { name: 'Settings' }).click()
   const waiting = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download a backup' }).click()
@@ -111,21 +181,21 @@ test('a backup brings the tracker back in an empty browser', async ({ page, brow
   await empty.goto('settings')
   await empty.getByLabel('Restore a backup').setInputFiles(file)
   await expect(empty.getByRole('status')).toHaveText('Restored 1 job')
-  await empty.getByRole('link', { name: 'My tracker' }).click()
+  await empty.getByRole('link', { name: /^Tracker/ }).click()
   await expect(empty.getByLabel(`Status of ${architect}`)).toHaveValue('saved')
   await other.close()
 })
 
 test('a tracked job stays after the employer takes it down', async ({ page }) => {
-  await page.getByRole('button', { name: `Save ${architect}` }).click()
+  await save(page).click()
   await page.route('**/data/jobs.json', async (route) => {
     const response = await route.fetch()
     await route.fulfill({ response, json: { ...(await response.json()), jobs: [] } })
   })
   await page.goto('tracker')
   await expect(page.getByText('No longer listed')).toBeVisible()
-  await page.getByRole('link', { name: 'Senior Data Architect' }).click()
-  await expect(page.getByRole('heading', { name: 'Senior Data Architect' })).toBeVisible()
+  await page.getByRole('link', { name: 'Senior Data Architect', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Senior Data Architect' })).toBeVisible()
 })
 
 test('a check that has stopped is announced, and a list that fails to load can be retried', async ({ page }) => {
@@ -143,36 +213,58 @@ test('a check that has stopped is announced, and a list that fails to load can b
   await expect(page.getByRole('alert')).toContainText('Check your connection', { timeout: 15_000 })
   await page.unroute('**/data/jobs.json')
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('heading', { name: 'New today' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
 })
 
 test('a source that failed is named with the reason', async ({ page }) => {
-  await page.getByRole('link', { name: 'Source health' }).click()
+  await page.getByRole('link', { name: 'Sources', exact: true }).click()
   await expect(page.getByText('2 of 3 sources worked in the last check.')).toBeVisible()
-  await expect(page.getByRole('row', { name: /brokenco/ })).toContainText('503')
+  await expect(page.getByRole('listitem').filter({ hasText: 'brokenco' })).toContainText('503')
 })
 
 test('moving country changes the labels', async ({ page }) => {
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByLabel('The country you work from').selectOption({ label: 'United Arab Emirates' })
   await page.getByLabel('A country you plan to move to').selectOption({ label: 'None' })
-  await page.getByRole('link', { name: 'New today' }).click()
+  await page.getByRole('link', { name: 'Today' }).click()
   await expect(row(page, 'Senior Data Architect', 'Contoso')).toContainText('Open to United Arab Emirates')
   await expect(row(page, 'Senior Data Engineer', 'Northwind')).toHaveCount(0)
 })
 
 test('screens look right', async ({ page }, info) => {
-  await page.getByRole('button', { name: `Save ${architect}` }).click()
-  await page.getByRole('link', { name: 'Senior Data Engineer', exact: true }).first().click()
-  const job = page.url()
+  const { jobs } = await (await page.request.get('data/jobs.json')).json()
+  await page.evaluate((jobs) => {
+    const plan: [string, string, string][] = [
+      ['Contoso', 'interviewing', 'Second call went well. Send the lakehouse case study.'], ['Fabrikam', 'offer', 'Asked for a week to decide.'],
+      ['Kestrel Data', 'applied', ''], ['Cobalt Yard', 'applied', 'Referred by a former colleague.'], ['Relecloud', 'saved', ''],
+      ['Alpine Loop', 'saved', ''], ['Litware', 'saved', ''], ['Marigold', 'rejected', ''],
+    ]
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+    localStorage.setItem('job-tracker-notes', JSON.stringify(Object.fromEntries(plan.map(([company, status, notes], i) => {
+      const job = jobs.find((j: { company: string }) => j.company === company)
+      return [job.id, {
+        status, notes, job, updated_at: new Date(Date.now() - i * 1000).toISOString(),
+        applied_on: status === 'saved' ? null : day(-6 - i), follow_up_on: company === 'Contoso' ? day(2) : null,
+      }]
+    }))))
+  }, jobs)
+  const shoot = async (name: string) => {
+    await page.waitForTimeout(700)
+    await info.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png` })
+  }
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    for (const [name, path] of [['new', ''], ['jobs', 'jobs'], ['job', job], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings']]) {
+    await page.goto('')
+    await openJob(page, 'Senior Data Engineer')
+    await shoot(`job-${scheme}`)
+    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.getByText('Loading')).toHaveCount(0)
-      await info.attach(`${name}-${scheme}`, { body: await page.screenshot(), contentType: 'image/png' })
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}-${scheme}.png` })
+      await shoot(`${name}-${scheme}`)
     }
+    await page.goto('jobs')
+    await page.getByRole('button', { name: 'Filters' }).click()
+    await shoot(`filters-${scheme}`)
   }
 })
