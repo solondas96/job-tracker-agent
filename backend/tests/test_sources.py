@@ -10,7 +10,6 @@ from app.collector.sources.base import remote_segments
 from app.collector.sources.companies import Ashby, Greenhouse, Lever, load_companies
 from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
-from app.collector.sources.remotive import Remotive
 
 
 @pytest.fixture(autouse=True)
@@ -68,30 +67,6 @@ def test_himalayas_closed_check(web):
     web.get(base + "closed").respond(410, json={"expiryDate": 1})
     guids = [f"https://himalayas.app/companies/acme/jobs/{x}" for x in ("open", "closed")]
     assert Himalayas(["IN"], pause=0).find_closed(make_client(), guids) == {guids[1]}
-
-
-def test_remotive(web):
-    web.get("https://remotive.com/api/remote-jobs").respond(
-        200,
-        json={
-            "job-count": 1,
-            "jobs": [
-                {
-                    "id": 7,
-                    "url": "https://remotive.com/remote/jobs/data/x-7",
-                    "title": "Data Engineer",
-                    "company_name": "Acme",
-                    "publication_date": "2026-12-20T10:00:00",
-                    "candidate_required_location": "Worldwide",
-                    "salary": "$100k",
-                    "description": "<p>Hi</p>",
-                }
-            ],
-        },
-    )
-    [job] = Remotive().fetch(make_client())
-    assert (job.external_id, job.locations, job.salary_text) == ("7", ["Worldwide"], "$100k")
-    assert job.posted_at.tzinfo is not None
 
 
 def test_jobicy_follows_pages_and_checks_status(web):
@@ -231,9 +206,9 @@ def test_ashby(web):
 
 
 def test_temporary_errors_are_retried(web):
-    route = web.get("https://remotive.com/api/remote-jobs")
+    route = web.get("https://jobicy.com/api/jobs")
     route.side_effect = [httpx.Response(503), httpx.ConnectError("x"), httpx.Response(200, json={"jobs": []})]
-    assert Remotive().fetch(make_client()) == []
+    assert Jobicy().fetch(make_client()) == []
     assert route.call_count == 3
 
 
@@ -247,9 +222,9 @@ def test_temporary_errors_are_retried(web):
     ],
 )
 def test_broken_feeds_raise(web, response):
-    web.get("https://remotive.com/api/remote-jobs").mock(return_value=response)
+    web.get("https://jobicy.com/api/jobs").mock(return_value=response)
     with pytest.raises(FeedError):
-        Remotive().fetch(make_client())
+        Jobicy().fetch(make_client())
 
 
 def test_company_list_loads():

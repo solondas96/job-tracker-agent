@@ -131,3 +131,15 @@ def test_pronoun_us_is_not_a_country():
 )
 def test_office_requirement(text, expected):
     assert requires_office(text) is expected
+
+
+def test_travel_perk_is_not_worldwide_hiring():
+    perk = "Work from anywhere : Want to spend a month in Italy while working?"
+    assert run(perk, ["Remote"]).scope == "unclear"
+
+
+def test_role_open_globally_outweighs_a_list_of_hubs():
+    hubs = ["United Kingdom", "Poland"]
+    assert run("This role is remote and can be executed globally.", hubs).scope == "worldwide"
+    assert run("This role can be done from anywhere in the US.", ["United States"]).scope == "restricted"
+    assert run("Our products are used globally.", hubs).scope == "restricted"

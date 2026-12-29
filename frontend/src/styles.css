@@ -74,7 +74,6 @@ input:not([type='checkbox']), select, textarea {
 .job-main { flex: 1; min-width: 0; }
 .job h3 a, .tracked h3 a { color: var(--ink); text-decoration: none; }
 .job h3 a:hover, .tracked h3 a:hover { text-decoration: underline; }
-.job.closed h3 { opacity: .65; }
 .company, .facts { display: flex; flex-wrap: wrap; gap: .1rem 1rem; color: var(--quiet); font-size: .9375rem; }
 .company strong { color: var(--ink); font-weight: 560; }
 .labels { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
@@ -103,7 +102,6 @@ input:not([type='checkbox']), select, textarea {
 .where p { margin-top: .5rem; max-width: 68ch; }
 .where .labels { margin-top: 0; }
 blockquote { margin-top: .75rem; background: var(--accent-soft); border-radius: 10px; padding: .75rem 1rem; max-width: 68ch; overflow-wrap: anywhere; }
-.description { white-space: pre-line; max-width: 68ch; margin-top: 1rem; overflow-wrap: anywhere; }
 .tracker-form { display: grid; gap: .9rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; margin-top: 2rem; position: sticky; top: 1rem; }
 .tracker-form h2 { margin: 0; }
 .form-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -125,8 +123,6 @@ tbody tr { border-top: 1px solid var(--line); }
 
 .settings { display: grid; gap: 1.5rem; max-width: 440px; margin-top: 1.5rem; justify-items: start; }
 .settings .field { width: 100%; }
-.sign-in { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; }
-.sign-in form { display: grid; gap: 1rem; width: min(320px, 85vw); margin-top: .5rem; }
 
 @media (max-width: 899px) {
   .browse, .detail-columns { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -146,3 +142,8 @@ tbody tr { border-top: 1px solid var(--line); }
   .job-actions > * { flex: 1; }
   .tracked > li { flex-direction: column; }
 }
+
+.settings .backup { margin-top: 1rem; }
+.button.file { position: relative; cursor: pointer; }
+.button.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.button.file:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }

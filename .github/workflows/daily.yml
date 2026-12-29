@@ -1,0 +1,72 @@
+name: Daily check
+
+# Reads every source, then publishes the screens and the new job list to GitHub Pages.
+on:
+  schedule:
+    - cron: "40 1 * * *" # 7:10 AM in India. GitHub can start it later when it is busy.
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-check
+
+jobs:
+  tests:
+    if: github.event_name == 'push' # the daily run publishes code that already passed
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    needs: tests
+    if: ${{ !cancelled() && needs.tests.result != 'failure' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Build the screens
+        working-directory: frontend
+        env: { BASE_PATH: "${{ steps.pages.outputs.base_path }}/" }
+        # Pages shows 404.html for addresses such as /tracker, which then opens the right screen.
+        run: npm ci && npm run build && cp dist/index.html dist/404.html
+      - name: Read every source
+        working-directory: backend
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+          HIMALAYAS_API_KEY: ${{ secrets.HIMALAYAS_API_KEY }} # optional
+        run: |
+          uv sync --locked --no-dev
+          uv run --no-dev python -m app.collector.run ../frontend/dist/data/jobs.json --previous "$SITE/data/jobs.json"
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: frontend/dist }
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: The new list is live
+        env: { SITE: "${{ steps.pages.outputs.base_url }}" }
+        run: |
+          for wait in 5 10 20 40 60; do
+            if curl -fsS "$SITE/data/jobs.json?at=$(date +%s)" | cmp -s - frontend/dist/data/jobs.json; then exit 0; fi
+            sleep "$wait"
+          done
+          echo "::error::The site does not show the new list yet"; exit 1
+
+  keep-running:
+    # GitHub turns off daily runs after 60 days without changes to a public repository. This keeps them on.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions: { actions: write }
+    steps:
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/enable"
+        env: { GH_TOKEN: "${{ github.token }}" }

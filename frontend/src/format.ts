@@ -1,4 +1,5 @@
-import type { Job, Label, TrackerStatus } from './api/client'
+import type { Job, Label, Source } from './data/jobs'
+import type { TrackerStatus } from './data/storage'
 
 export const ROLES = {
   data_engineer: 'Data engineer',
@@ -20,11 +21,10 @@ export const LEVELS = {
 export const SOURCES = {
   himalayas: 'Himalayas',
   jobicy: 'Jobicy',
-  remotive: 'Remotive',
   greenhouse: 'Company site',
   lever: 'Company site',
   ashby: 'Company site',
-} as const satisfies Record<Job['sources'][number]['source'], string>
+} as const satisfies Record<Source, string>
 
 export const STATUSES = {
   saved: 'Saved',

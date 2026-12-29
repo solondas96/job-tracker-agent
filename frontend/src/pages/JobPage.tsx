@@ -1,55 +1,60 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 
-import type { JobDetail, TrackerInput, TrackerStatus } from '../api/client'
-import { useJob, useTrack, useUntrack } from '../api/hooks'
 import { CountryLabel, SourceLinks } from '../components/JobRow'
 import { Problem } from '../components/Problem'
+import { useCountryNames } from '../data/hooks'
+import type { Job, SiteData } from '../data/jobs'
+import { track, type TrackerInput, type TrackerStatus, untrack, useTracker } from '../data/storage'
 import { ago, LEVELS, ROLES, salary, STATUSES } from '../format'
 
-export function JobPage() {
-  const id = Number(useParams().id)
-  const job = useJob(id)
+export function JobPage({ data }: { data: SiteData }) {
+  const id = useParams().id ?? ''
+  const saved = useTracker()[id]
+  const listed = data.jobs.find((job) => job.id === id)
+  const job = listed ?? saved?.job
   const navigate = useNavigate()
-  if (job.isPending) return <p className="loading">Loading job…</p>
-  if (job.isError) return <Problem error={job.error} retry={job.refetch} />
-  const data = job.data
-  const pay = salary(data)
+  const { nameOf } = useCountryNames()
+  if (!job) {
+    return <><h1>This job is no longer listed</h1><p>It was probably filled or withdrawn. <Link to="/jobs">Browse open jobs</Link></p></>
+  }
+  const pay = salary(job)
+  const names = (codes: string[]) => codes.map(nameOf).sort()
   return (
     <article className="detail">
       <button type="button" className="plain back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>
         Back to the list
       </button>
-      <h1>{data.title}</h1>
+      <h1>{job.title}</h1>
       <p className="company">
-        <strong>{data.company}</strong>
-        {data.posted_at ? <span>Posted {ago(data.posted_at)}</span> : null}
-        {data.closed_at ? <span>Closed {ago(data.closed_at)}</span> : null}
+        <strong>{job.company}</strong>
+        {job.posted_at ? <span>Posted {ago(job.posted_at)}</span> : null}
+        {listed ? null : <span>No longer listed</span>}
       </p>
-      {data.closed_at ? null : (
-        <a className="button primary large" href={data.apply_url} target="_blank" rel="noreferrer">Apply on the original site</a>
-      )}
+      {listed ? (
+        <a className="button primary large" href={job.apply_url} target="_blank" rel="noreferrer">Read and apply on the original site</a>
+      ) : null}
       <div className="detail-columns">
         <div>
           <section className="where">
             <h2>Who can apply</h2>
-            <CountryLabel job={data} />
-            <blockquote>{data.evidence}</blockquote>
-            {data.allowed_countries.length ? <Countries title="Open to" names={data.allowed_countries} /> : null}
-            {data.excluded_countries.length ? <Countries title="Not open to" names={data.excluded_countries} /> : null}
-            {data.timezone_note ? <p><strong>Working hours:</strong> {data.timezone_note}</p> : null}
+            <CountryLabel job={job} />
+            <blockquote>{job.evidence}</blockquote>
+            {job.allowed_countries.length ? <Countries title="Open to" names={names(job.allowed_countries)} /> : null}
+            {job.excluded_countries.length ? <Countries title="Not open to" names={names(job.excluded_countries)} /> : null}
+            {job.timezone_note ? <p><strong>Working hours:</strong> {job.timezone_note}</p> : null}
           </section>
           <section>
             <h2>About the job</h2>
             <p className="facts">
-              <span>{ROLES[data.role]}</span><span>{LEVELS[data.level]}</span>
+              <span>{ROLES[job.role]}</span><span>{LEVELS[job.level]}</span>
               {pay ? <span>{pay}</span> : null}
-              <SourceLinks job={data} />
+              <SourceLinks job={job} />
             </p>
-            <div className="description">{data.description || 'This source gave no description.'}</div>
+            {job.skills.length ? <p><strong>Tools named:</strong> {job.skills.join(', ')}</p> : null}
           </section>
         </div>
-        <TrackerForm key={data.id} job={data} />
+        <TrackerForm key={job.id} job={job} />
       </div>
     </article>
   )
@@ -65,32 +70,39 @@ const localToday = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 }
 
-function TrackerForm({ job }: { job: JobDetail }) {
-  const saved = job.tracker
+function TrackerForm({ job }: { job: Job }) {
+  const saved = useTracker()[job.id]
   const [entry, setEntry] = useState<TrackerInput>({
     status: saved?.status ?? 'saved',
     notes: saved?.notes ?? '',
     applied_on: saved?.applied_on ?? null,
     follow_up_on: saved?.follow_up_on ?? null,
   })
-  const track = useTrack(job.id)
-  const untrack = useUntrack(job.id)
+  const [result, setResult] = useState<'saved' | Error | null>(null)
   const edit = (change: Partial<TrackerInput>) => {
-    track.reset()
+    setResult(null)
     setEntry((current) => ({ ...current, ...change }))
   }
   const setStatus = (status: TrackerStatus) =>
     edit({ status, applied_on: status === 'applied' && !entry.applied_on ? localToday() : entry.applied_on })
 
+  const save = () => {
+    try {
+      track(job, entry)
+      setResult('saved')
+    } catch (problem) {
+      setResult(problem as Error)
+    }
+  }
   const remove = () => {
-    if (entry.notes && !window.confirm('Remove this job from your tracker? Your notes on it will be deleted.')) return
-    untrack.mutate(undefined, {
-      onSuccess: () => setEntry({ status: 'saved', notes: '', applied_on: null, follow_up_on: null }),
-    })
+    if (saved?.notes && !window.confirm('Remove this job from your tracker? Your notes on it will be deleted.')) return
+    untrack(job.id)
+    setResult(null)
+    setEntry({ status: 'saved', notes: '', applied_on: null, follow_up_on: null })
   }
 
   return (
-    <form className="tracker-form" onSubmit={(e) => { e.preventDefault(); track.mutate(entry) }}>
+    <form className="tracker-form" onSubmit={(e) => { e.preventDefault(); save() }}>
       <h2>My tracker</h2>
       <label className="field">
         Status
@@ -111,12 +123,11 @@ function TrackerForm({ job }: { job: JobDetail }) {
         <textarea rows={6} maxLength={20000} value={entry.notes} onChange={(e) => edit({ notes: e.target.value })} />
       </label>
       <div className="form-actions">
-        <button type="submit" className="primary" disabled={track.isPending}>{saved ? 'Save changes' : 'Add to my tracker'}</button>
-        {saved ? <button type="button" className="plain" onClick={remove} disabled={untrack.isPending}>Remove</button> : null}
+        <button type="submit" className="primary">{saved ? 'Save changes' : 'Add to my tracker'}</button>
+        {saved ? <button type="button" className="plain" onClick={remove}>Remove</button> : null}
       </div>
-      <p role="status">{track.isSuccess ? 'Saved' : ''}</p>
-      {track.isError ? <Problem error={track.error} /> : null}
-      {untrack.isError ? <Problem error={untrack.error} /> : null}
+      <p role="status">{result === 'saved' ? 'Saved' : ''}</p>
+      {result instanceof Error ? <Problem error={result} /> : null}
     </form>
   )
 }

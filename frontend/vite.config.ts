@@ -1,11 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-const api = process.env.API_URL ?? 'http://localhost:8000'
-
 export default defineConfig({
+  base: process.env.BASE_PATH ?? '/', // GitHub Pages serves the site from /job-tracker-agent/
   plugins: [react()],
-  server: { proxy: { '/api': api } },
-  preview: { proxy: { '/api': api } },
   test: { environment: 'jsdom', setupFiles: './src/test/setup.ts', include: ['src/**/*.test.{ts,tsx}'] },
 })

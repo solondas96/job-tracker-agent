@@ -1,0 +1,112 @@
+import { useSyncExternalStore } from 'react'
+
+import type { Job, Preferences } from './jobs'
+
+/** Notes and settings stay in this browser. Nothing here is ever sent anywhere. */
+
+export const TRACKER_STATUSES = ['saved', 'applied', 'interviewing', 'offer', 'rejected'] as const
+export type TrackerStatus = (typeof TRACKER_STATUSES)[number]
+export type TrackerInput = { status: TrackerStatus; notes: string; applied_on: string | null; follow_up_on: string | null }
+/** The job is copied in, so it can still be shown after the employer takes it down. */
+export type TrackerEntry = TrackerInput & { updated_at: string; job: Job }
+export type Tracker = Record<string, TrackerEntry>
+
+const DEFAULTS: Preferences = { home: 'IN', future: 'AE' }
+
+function store<T>(key: string, empty: T, valid: (value: unknown) => value is T) {
+  const listeners = new Set<() => void>()
+  let raw: string | null = null
+  let value = empty
+  const read = (): T => {
+    const now = localStorage.getItem(key)
+    if (now !== raw) {
+      raw = now
+      value = empty
+      if (now !== null) {
+        const parsed = parse(now)
+        if (valid(parsed)) value = parsed
+        // Never lose something unreadable: keep a copy before it can be overwritten.
+        else localStorage.setItem(`${key}-unreadable`, now)
+      }
+    }
+    return value
+  }
+  const write = (next: T) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(next))
+    } catch {
+      throw new Error('Your browser refused to save this. Its storage may be full or turned off.')
+    }
+    listeners.forEach((f) => f())
+  }
+  const subscribe = (listener: () => void) => {
+    const other = (event: StorageEvent) => { if (event.key === key || event.key === null) listener() }
+    listeners.add(listener)
+    window.addEventListener('storage', other)
+    return () => { listeners.delete(listener); window.removeEventListener('storage', other) }
+  }
+  return { read, write, use: () => useSyncExternalStore(subscribe, read) }
+}
+
+function parse(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const isDate = (value: unknown) => value === null || (typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value))
+const isUrl = (value: unknown) => typeof value === 'string' && /^https?:\/\//.test(value)
+const isEntry = (value: unknown): value is TrackerEntry =>
+  isObject(value) && TRACKER_STATUSES.includes(value.status as TrackerStatus) && typeof value.notes === 'string'
+  && isDate(value.applied_on) && isDate(value.follow_up_on) && !Number.isNaN(Date.parse(String(value.updated_at)))
+  && isObject(value.job) && typeof value.job.id === 'string' && typeof value.job.title === 'string'
+  && typeof value.job.company === 'string' && isUrl(value.job.apply_url)
+  && Array.isArray(value.job.postings) && value.job.postings.every((p) => isObject(p) && isUrl(p.url))
+  && ['skills', 'allowed_countries', 'excluded_countries'].every((k) => Array.isArray((value.job as Record<string, unknown>)[k]))
+const isTracker = (value: unknown): value is Tracker =>
+  isObject(value) && Object.entries(value).every(([id, entry]) => isEntry(entry) && entry.job.id === id)
+const isPreferences = (value: unknown): value is Preferences =>
+  isObject(value) && typeof value.home === 'string' && typeof value.future === 'string'
+const isText = (value: unknown): value is string => typeof value === 'string'
+
+export const preferences = store('job-tracker-settings', DEFAULTS, isPreferences)
+const tracker = store<Tracker>('job-tracker-notes', {}, isTracker)
+const backedUp = store('job-tracker-last-backup', '', isText)
+
+export const useTracker = tracker.use
+export const useLastBackup = backedUp.use
+
+export function track(job: Job, input: TrackerInput) {
+  // Ask the browser not to clear these notes when it runs low on space.
+  void navigator.storage?.persist?.()
+  tracker.write({ ...tracker.read(), [job.id]: { ...input, job, updated_at: new Date().toISOString() } })
+}
+
+export function untrack(id: string) {
+  const { [id]: _, ...rest } = tracker.read()
+  tracker.write(rest)
+}
+
+export function makeBackup(): string {
+  return JSON.stringify({ app: 'job-tracker', version: 1, settings: preferences.read(), tracker: tracker.read() }, null, 2)
+}
+
+export const noteBackup = () => backedUp.write(new Date().toISOString())
+
+/** Adds a backup to what is here. Where both have the same job, the later change wins. Returns how many were taken. */
+export function restoreBackup(text: string): number {
+  const backup = parse(text)
+  if (!isObject(backup) || backup.app !== 'job-tracker' || backup.version !== 1 || !isTracker(backup.tracker)) {
+    throw new Error('This is not a job tracker backup, or it is damaged. Nothing was changed.')
+  }
+  const current = tracker.read()
+  const newer = Object.entries(backup.tracker)
+    .filter(([id, entry]) => !current[id] || Date.parse(entry.updated_at) > Date.parse(current[id].updated_at))
+  tracker.write({ ...current, ...Object.fromEntries(newer) })
+  if (isPreferences(backup.settings) && !Object.keys(current).length) preferences.write(backup.settings)
+  return newer.length
+}

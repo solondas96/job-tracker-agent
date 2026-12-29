@@ -1,7 +1,8 @@
 """Decide where a remote job can be done from.
 
 Sites often tag a job "worldwide" when the employer's own text says otherwise. So the text of the
-posting is read as well, and it can narrow what the site claims. It never widens an explicit list.
+posting is read as well, and it can narrow what the site claims. It widens an explicit list only when
+it says that this very job can be done from anywhere.
 """
 
 import re
@@ -23,6 +24,15 @@ WORLDWIDE_TEXT = re.compile(
     r"|\bremote[ ,(–-]+(worldwide|global|anywhere)\b|\banywhere in the world\b",
     re.I,
 )
+
+# Said about this very job, so it outweighs a location list, which some employers fill with their hubs.
+THIS_ROLE_WORLDWIDE = re.compile(
+    r"\b(this|the) (role|position|job)\b[^.;\n]{0,40}\b(done|executed|performed|based|located|worked|open)\b"
+    r"[^.;\n]{0,15}\b(globally|worldwide|anywhere(?! (in|within) (the )?(country|state|region))|any country)\b",
+    re.I,
+)
+# "Work from anywhere for 30 days a year" is a travel perk.
+TRAVEL_PERK = re.compile(r"\b(weeks?|days?|months?|policy|perks?|spend|travel\w*|holidays?)\b", re.I)
 
 RESTRICTION = re.compile(
     r"(?:"
@@ -109,13 +119,13 @@ def decide(
     worldwide_claim: bool = False,
 ) -> Eligibility:
     """`locations` are the site's location fields. `worldwide_claim` means the site lists no limit."""
-    location_text = "; ".join(x for x in locations if x)
+    location_text = "; ".join(dict.fromkeys(x for x in locations if x))
     listed = set().union(*(countries_in_location(x) for x in locations)) if locations else set()
     claims_worldwide = worldwide_claim or bool(WORLDWIDE_WORD.search(location_text))
 
     restrictions: list[tuple[set[str], str]] = []
     excluded: set[str] = set()
-    exclusion_text = vague_text = worldwide_text = timezone_note = ""
+    exclusion_text = vague_text = worldwide_text = role_worldwide = timezone_note = ""
 
     title_limit = RESTRICTION.search(title) or re.search(rf"[(\[|–-]\s*(?i:the )?{PLACE}\s*[)\]]?\s*$", title)
     if title_limit:
@@ -140,11 +150,18 @@ def decide(
             if places:
                 restrictions.append((places, shorten(sentence)))
                 continue
+        if TRAVEL_PERK.search(sentence):
+            continue
+        if not role_worldwide and THIS_ROLE_WORLDWIDE.search(sentence):
+            role_worldwide = shorten(sentence)
         if not worldwide_text and WORLDWIDE_TEXT.search(sentence):
             worldwide_text = shorten(sentence)
 
     def result(scope: str, allowed: set[str], evidence: str) -> Eligibility:
         return Eligibility(scope, frozenset(allowed - excluded), frozenset(excluded), evidence, timezone_note)
+
+    if role_worldwide and not restrictions and not vague_text:
+        return result("worldwide", set(), exclusion_text or role_worldwide)
 
     # An explicit list of places from the site is the strongest signal. The text may narrow it.
     if listed and not claims_worldwide:

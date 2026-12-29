@@ -1,15 +1,19 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 
-import type { Job } from '../api/client'
-import { useCountryNames, useTrack, useUntrack } from '../api/hooks'
+import { useCountryNames } from '../data/hooks'
+import { canApply, type Job, labelFor } from '../data/jobs'
+import { preferences, track, untrack, useTracker } from '../data/storage'
 import { ago, labelText, LEVELS, ROLES, salary, SOURCES, STATUSES } from '../format'
 
 export function CountryLabel({ job }: { job: Job }) {
-  const { home, future } = useCountryNames()
+  const names = useCountryNames()
+  const { home, future } = preferences.use()
+  const label = labelFor(job, home)
   return (
     <span className="labels">
-      <span className={`label ${job.label}`}>{labelText(job.label, home)}</span>
-      {job.open_in_future_country && future ? <span className="label future">Also {future}</span> : null}
+      <span className={`label ${label}`}>{labelText(label, names.home)}</span>
+      {future && canApply(labelFor(job, future)) ? <span className="label future">Also {names.future}</span> : null}
     </span>
   )
 }
@@ -18,10 +22,10 @@ export function SourceLinks({ job }: { job: Job }) {
   return (
     <span className="sources">
       Seen on{' '}
-      {job.sources.map((s, i) => (
-        <span key={s.url}>
+      {job.postings.map((p, i) => (
+        <span key={p.url}>
           {i ? ', ' : ''}
-          <a href={s.url} target="_blank" rel="noreferrer">{SOURCES[s.source]}</a>
+          <a href={p.url} target="_blank" rel="noreferrer">{SOURCES[p.source]}</a>
         </span>
       ))}
     </span>
@@ -29,26 +33,25 @@ export function SourceLinks({ job }: { job: Job }) {
 }
 
 export function SaveButton({ job }: { job: Job }) {
-  const track = useTrack(job.id)
-  const untrack = useUntrack(job.id)
-  const failed = track.isError || untrack.isError
-  if (job.tracker && job.tracker.status !== 'saved') {
-    return <Link className="button" to={`/jobs/${job.id}`}>{STATUSES[job.tracker.status]}</Link>
+  const entry = useTracker()[job.id]
+  const [failed, setFailed] = useState(false)
+  if (entry && entry.status !== 'saved') {
+    return <Link className="button" to={`/jobs/${job.id}`}>{STATUSES[entry.status]}</Link>
   }
   // Removing a saved job that has notes happens on its own page, where the notes are visible.
-  if (job.tracker?.notes) return <Link className="button" to={`/jobs/${job.id}`}>Saved, with notes</Link>
-  const saved = Boolean(job.tracker)
+  if (entry?.notes) return <Link className="button" to={`/jobs/${job.id}`}>Saved, with notes</Link>
+  const toggle = () => {
+    try {
+      if (entry) untrack(job.id)
+      else track(job, { status: 'saved', notes: '', applied_on: null, follow_up_on: null })
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    }
+  }
   return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      aria-label={`Save ${job.title} at ${job.company}`}
-      disabled={track.isPending || untrack.isPending}
-      onClick={() =>
-        saved ? untrack.mutate() : track.mutate({ status: 'saved', notes: '', applied_on: null, follow_up_on: null })
-      }
-    >
-      {failed ? 'Not saved, try again' : saved ? 'Saved' : 'Save'}
+    <button type="button" aria-pressed={Boolean(entry)} aria-label={`Save ${job.title} at ${job.company}`} onClick={toggle}>
+      {failed ? 'Not saved, try again' : entry ? 'Saved' : 'Save'}
     </button>
   )
 }
@@ -56,13 +59,12 @@ export function SaveButton({ job }: { job: Job }) {
 export function JobRow({ job }: { job: Job }) {
   const pay = salary(job)
   return (
-    <li className={job.closed_at ? 'job closed' : 'job'}>
+    <li className="job">
       <div className="job-main">
         <h3><Link to={`/jobs/${job.id}`}>{job.title}</Link></h3>
         <p className="company">
           <strong>{job.company}</strong>
           {job.posted_at ? <span>Posted {ago(job.posted_at)}</span> : null}
-          {job.closed_at ? <span>Closed {ago(job.closed_at)}</span> : null}
         </p>
         <CountryLabel job={job} />
         <p className="evidence">{job.evidence}</p>
@@ -75,10 +77,8 @@ export function JobRow({ job }: { job: Job }) {
       </div>
       <div className="job-actions">
         <SaveButton job={job} />
-        {job.closed_at ? null : (
-          <a className="button primary" href={job.apply_url} target="_blank" rel="noreferrer"
-            aria-label={`Apply for ${job.title} at ${job.company}`}>Apply</a>
-        )}
+        <a className="button primary" href={job.apply_url} target="_blank" rel="noreferrer"
+          aria-label={`Apply for ${job.title} at ${job.company}`}>Apply</a>
       </div>
     </li>
   )

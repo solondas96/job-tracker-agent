@@ -359,7 +359,3 @@ def country_name(code: str) -> str:
         return short[code]
     country = pycountry.countries.get(alpha_2=code)
     return getattr(country, "common_name", None) or country.name if country else code
-
-
-def is_country(code: str) -> bool:
-    return pycountry.countries.get(alpha_2=code) is not None

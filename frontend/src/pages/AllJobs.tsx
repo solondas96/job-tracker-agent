@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { useCountryNames } from '../api/hooks'
 import { JobResults } from '../components/JobResults'
+import { useCountryNames } from '../data/hooks'
+import { findJobs, type Label, type SiteData } from '../data/jobs'
+import { preferences } from '../data/storage'
 import { labelText, LEVELS, ROLES } from '../format'
 
 const SITES = [
   { name: 'Company sites', values: ['greenhouse', 'lever', 'ashby'] },
   { name: 'Himalayas', values: ['himalayas'] },
   { name: 'Jobicy', values: ['jobicy'] },
-  { name: 'Remotive', values: ['remotive'] },
 ]
 
 /** Filters live in the address, so Back, reload and bookmarks all keep them. */
-export function AllJobs() {
+export function AllJobs({ data }: { data: SiteData }) {
+  const where = preferences.use()
   const [params, setParams] = useSearchParams()
   const { home, future } = useCountryNames()
   const page = Math.max(1, Number(params.get('page')) || 1)
@@ -53,9 +55,18 @@ export function AllJobs() {
     ))
   }
 
-  const query = new URLSearchParams(params)
-  query.delete('page')
-  const filtered = [...query.keys()].some((k) => k !== 'sort')
+  const jobs = findJobs(data.jobs, where, {
+    labels: params.getAll('label') as Label[],
+    roles: params.getAll('role'),
+    levels: params.getAll('level'),
+    sources: params.getAll('source'),
+    search: params.get('q') ?? '',
+    hasSalary: params.has('has_salary'),
+    minSalaryUsd: Number(params.get('min_salary')) || 0,
+    futureToo: params.has('future'),
+    sort: params.get('sort') === 'newest' ? 'newest' : 'best',
+  })
+  const filtered = [...params.keys()].some((k) => k !== 'sort' && k !== 'page')
   const chosenSite = SITES.find((s) => s.values.includes(params.get('source') ?? ''))?.name ?? ''
 
   return (
@@ -73,10 +84,10 @@ export function AllJobs() {
             <fieldset>
               <legend>Who can apply</legend>
               {checkboxes('label', (['open', 'worldwide', 'unclear', 'not_open'] as const).map((l) => [l, labelText(l, home)]))}
-              {future ? (
+              {where.future ? (
                 <label className="check">
-                  <input type="checkbox" checked={params.has('open_in_future_country')}
-                    onChange={(e) => setOne('open_in_future_country', e.target.checked ? 'true' : '')} />
+                  <input type="checkbox" checked={params.has('future')}
+                    onChange={(e) => setOne('future', e.target.checked ? 'true' : '')} />
                   Also {future}
                 </label>
               ) : null}
@@ -92,7 +103,7 @@ export function AllJobs() {
               </label>
               <label className="field">
                 At least, a year
-                <select value={params.get('min_salary_usd') ?? ''} onChange={(e) => setOne('min_salary_usd', e.target.value)}>
+                <select value={params.get('min_salary') ?? ''} onChange={(e) => setOne('min_salary', e.target.value)}>
                   <option value="">Any amount</option>
                   {[30, 50, 75, 100, 150, 200].map((k) => <option key={k} value={k * 1000}>USD {k}k</option>)}
                 </select>
@@ -105,11 +116,6 @@ export function AllJobs() {
                 <option value="">Any source</option>
                 {SITES.map((s) => <option key={s.name}>{s.name}</option>)}
               </select>
-            </label>
-            <label className="check">
-              <input type="checkbox" checked={params.has('include_closed')}
-                onChange={(e) => setOne('include_closed', e.target.checked ? 'true' : '')} />
-              Include closed jobs
             </label>
           </details>
           {filtered ? (
@@ -125,13 +131,13 @@ export function AllJobs() {
             </select>
           </label>
           <JobResults
-            query={query}
+            jobs={jobs}
             page={page}
             onPage={(next) => {
               setParams((current) => { const n = new URLSearchParams(current); n.set('page', String(next)); return n })
               window.scrollTo(0, 0)
             }}
-            empty={<p>No jobs match. {filtered ? 'Try removing a filter.' : 'They appear after the first daily check.'}</p>}
+            empty={<p>No jobs match.{filtered ? ' Try removing a filter.' : ''}</p>}
           />
         </section>
       </div>

@@ -1,0 +1,440 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Job tracker site data",
+    "version": "1"
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Country": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "Country",
+        "type": "object"
+      },
+      "Feed": {
+        "properties": {
+          "source": {
+            "enum": [
+              "himalayas",
+              "jobicy",
+              "greenhouse",
+              "lever",
+              "ashby"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "feed": {
+            "title": "Feed",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "suspicious",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "fetched": {
+            "title": "Fetched",
+            "type": "integer"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "history": {
+            "description": "Status and jobs read in earlier runs, newest first",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "enum": [
+                    "ok",
+                    "suspicious",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "History",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source",
+          "feed",
+          "status",
+          "fetched",
+          "matched",
+          "error",
+          "last_success_at",
+          "history"
+        ],
+        "title": "Feed",
+        "type": "object"
+      },
+      "Job": {
+        "description": "One real-world opening. Several postings, one per site, can point at it.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "location_text": {
+            "title": "Location Text",
+            "type": "string"
+          },
+          "apply_url": {
+            "title": "Apply Url",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "data_engineer",
+              "data_architect",
+              "data_platform",
+              "ai_data",
+              "analytics_engineer"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "senior",
+              "lead",
+              "staff",
+              "principal",
+              "architect",
+              "unstated"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "worldwide",
+              "restricted",
+              "unclear"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "allowed_countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Countries",
+            "type": "array"
+          },
+          "excluded_countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded Countries",
+            "type": "array"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "timezone_note": {
+            "title": "Timezone Note",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "salary_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Min"
+          },
+          "salary_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Max"
+          },
+          "salary_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Currency"
+          },
+          "salary_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Period"
+          },
+          "salary_text": {
+            "title": "Salary Text",
+            "type": "string"
+          },
+          "salary_usd_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salary Usd Year"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted At"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "postings": {
+            "items": {
+              "$ref": "#/components/schemas/Posting"
+            },
+            "title": "Postings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "location_text",
+          "apply_url",
+          "role",
+          "level",
+          "scope",
+          "allowed_countries",
+          "excluded_countries",
+          "evidence",
+          "timezone_note",
+          "skills",
+          "salary_min",
+          "salary_max",
+          "salary_currency",
+          "salary_period",
+          "salary_text",
+          "salary_usd_year",
+          "score",
+          "posted_at",
+          "first_seen_at",
+          "postings"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "Posting": {
+        "description": "One listing on one site. `feed` is a site, or a site plus a company board.",
+        "properties": {
+          "source": {
+            "enum": [
+              "himalayas",
+              "jobicy",
+              "greenhouse",
+              "lever",
+              "ashby"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "feed": {
+            "title": "Feed",
+            "type": "string"
+          },
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "feed",
+          "external_id",
+          "url"
+        ],
+        "title": "Posting",
+        "type": "object"
+      },
+      "Run": {
+        "properties": {
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "partial",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "new_jobs": {
+            "title": "New Jobs",
+            "type": "integer"
+          },
+          "closed_jobs": {
+            "title": "Closed Jobs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "started_at",
+          "finished_at",
+          "status",
+          "new_jobs",
+          "closed_jobs"
+        ],
+        "title": "Run",
+        "type": "object"
+      },
+      "SiteData": {
+        "properties": {
+          "version": {
+            "const": 1,
+            "default": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "runs": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/Feed"
+            },
+            "title": "Feeds",
+            "type": "array"
+          },
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/Country"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            },
+            "title": "Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs",
+          "feeds",
+          "countries",
+          "jobs"
+        ],
+        "title": "SiteData",
+        "type": "object"
+      }
+    }
+  }
+}

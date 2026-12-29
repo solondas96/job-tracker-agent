@@ -1,0 +1,66 @@
+"""Make a data file through the real collector, for the browser tests: `python -m tests.seed OUT`."""
+
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from app.collector.http import FeedError
+from app.collector.run import collect
+from app.collector.sources.base import RawPosting
+
+
+class SeedFeed:
+    def __init__(self, name, site, postings=(), error=None):
+        self.name, self.site, self.source = name, site, name.split(":")[0]
+        self.from_employer = self.complete = ":" in name
+        self.postings, self.error = list(postings), error
+
+    def fetch(self, client):
+        if self.error:
+            raise self.error
+        return self.postings
+
+    def find_closed(self, client, external_ids):
+        return set()
+
+
+def job(id, title, company, locations=(), description="Build and run data pipelines.", days=0, **extra):
+    url = f"https://example.com/jobs/{id}"
+    posted = datetime.now(UTC) - timedelta(days=days)
+    return RawPosting(id, url, title, company, description, url, list(locations), posted_at=posted, **extra)
+
+
+def main() -> None:
+    northwind = [
+        job(
+            "n1",
+            "Senior Data Engineer",
+            "Northwind",
+            ["Remote - India"],
+            "Design Snowflake and dbt pipelines.\n\nYou need four hours of overlap with CET working hours.",
+            salary_min=70000,
+            salary_max=95000,
+            salary_currency="USD",
+            salary_period="annual",
+        ),
+        job("n2", "Lead Data Engineer", "Northwind", ["Remote - United States"], days=2),
+    ]
+    himalayas = [
+        job("h1", "Sr. Data Engineer (Remote)", "Northwind", ["India"]),
+        job("h2", "Senior Data Architect", "Contoso", ["India", "United Arab Emirates"], days=1),
+        job("h3", "Lead Data & AI Engineer", "Fabrikam", worldwide_claim=True, days=3),
+        job("h4", "Staff Data Platform Engineer", "Tailspin", ["Remote"], days=1),
+        *(job(f"m{i}", "Senior Data Engineer", f"Company {i:02}", ["India"], days=5 + i) for i in range(30)),
+    ]
+    feeds = [
+        SeedFeed("greenhouse:northwind", "Northwind careers", northwind),
+        SeedFeed("himalayas", "Himalayas", himalayas),
+        SeedFeed("lever:brokenco", "BrokenCo careers", error=FeedError("The site answered 503 after 4 tries")),
+    ]
+    out = Path(sys.argv[1])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(collect(None, feeds, None).model_dump_json())
+
+
+if __name__ == "__main__":
+    main()
