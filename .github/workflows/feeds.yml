@@ -2,7 +2,8 @@ name: Check live job feeds
 
 on:
   workflow_dispatch:
-  pull_request:
+  push:
+    branches-ignore: [main]
     paths:
       - backend/app/collector/**
       - backend/app/matching/**
