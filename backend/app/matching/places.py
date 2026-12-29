@@ -46,6 +46,8 @@ REGIONS: dict[str, set[str]] = {
     "central america": set("CR PA GT HN SV NI BZ".split()),
     "north america": NORTH_AMERICA,
     "northern america": {"US", "CA"},
+    "north & south america": LATAM | NORTH_AMERICA | CARIBBEAN,
+    "north and south america": LATAM | NORTH_AMERICA | CARIBBEAN,
     "americas": LATAM | NORTH_AMERICA | CARIBBEAN,
     "caribbean": CARIBBEAN,
 }
@@ -301,7 +303,7 @@ def _names() -> dict[str, set[str]]:
 def _pattern() -> re.Pattern[str]:
     names = "|".join(re.escape(n) for n in sorted(_names(), key=len, reverse=True))
     short = "|".join(re.escape(a) for a in sorted(ABBREVIATIONS, key=len, reverse=True))
-    return re.compile(rf"(?<![\w-])(?:(?P<name>(?i:{names}))|(?P<short>{short}))(?!\w)")
+    return re.compile(rf"(?<!\w)(?<![Nn]on-)(?:(?P<name>(?i:{names}))|(?P<short>{short}))(?!\w)")
 
 
 def place_pattern() -> str:
@@ -323,10 +325,32 @@ def countries_in_location(text: str) -> set[str]:
     """Like find_countries, and also understands "Austin, TX" style locations."""
     found = find_countries(text)
     if not found:
-        codes = re.findall(r"(?:^|,\s*)([A-Z]{2})(?=$|[\s;,|)/])", text)
+        for code in re.findall(r"\b[A-Z]{3}\b", text):  # "PHL - Remote"
+            country = pycountry.countries.get(alpha_3=code)
+            if country:
+                found.add(country.alpha_2)
+    if not found:
+        codes = re.findall(r"(?:^|,\s*|-\s+)([A-Z]{2})(?=$|[\s;,|)/])", text)
         if any(code in US_STATE_CODES for code in codes):
             found = {"US"}
     return found
+
+
+def is_whole_place(text: str) -> bool:
+    """True for a country or region by itself, false for a city or state."""
+    name = text.strip().removeprefix("the ")
+    if name in ABBREVIATIONS or name.lower() in REGIONS:
+        return True
+    codes = _names().get(name.lower(), set())
+    if len(codes) != 1:
+        return False
+    country = pycountry.countries.get(alpha_2=next(iter(codes)))
+    spellings = {
+        country.name.lower(),
+        getattr(country, "common_name", "").lower(),
+        country_name(country.alpha_2).lower(),
+    }
+    return name.lower() in spellings
 
 
 def country_name(code: str) -> str:

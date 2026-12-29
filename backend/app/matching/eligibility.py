@@ -75,7 +75,7 @@ TIMEZONE = re.compile(
 OFFICE_DAYS = re.compile(
     r"\b(\d|one|two|three|four|five)\+?\s*(-\s*\d\s*)?(days?|x)\b[^.;\n]{0,35}\b(in|at|from|on)[- ]?(the |our |your )?"
     r"[\w ]{0,15}?(office|site|on-?site)\b"
-    r"|\b(this|the) (role|position|job) is (a )?(hybrid|on-?site|in-office)\b|\bhybrid (role|position|work schedule)\b"
+    r"|\b(this|the) (role|position|job) is (a )?(hybrid|on-?site|in-office)\b|\bhybrid (role|position|setup|work schedule|working model)\b"
     r"|\bnot (a )?remote\b|\bremote (work )?is not\b",
     re.I,
 )

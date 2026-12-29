@@ -21,6 +21,8 @@ def run(description="", locations=(), worldwide=False, title="Senior Data Engine
         ({"locations": ["Remote, APAC"]}, {"IN", "SG"}, {"AE", "US"}),
         ({"locations": ["Remote - EMEA"]}, {"AE", "DE"}, {"IN", "US"}),
         ({"locations": ["United Arab Emirates (UAE)", "India"]}, {"AE", "IN"}, {"US"}),
+        ({"locations": ["PHL - Remote"]}, {"PH"}, {"IN", "US"}),
+        ({"locations": ["Remote-North & South America"]}, {"US", "BR", "AR"}, {"IN"}),
         ({"locations": ["Remote, US"]}, {"US"}, {"IN"}),
         ({"locations": ["Remote - Austin, TX"]}, {"US"}, {"IN"}),
         ({"worldwide": True, "title": "Senior Data Engineer | remote (EU)"}, {"DE"}, {"IN", "GB"}),

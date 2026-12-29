@@ -7,7 +7,7 @@ from app.collector.sources.base import RawPosting, from_iso, to_int
 from app.matching.text import html_to_text
 
 URL = "https://jobicy.com/api/jobs"
-MAX_PAGES = 15
+MAX_PAGES = 60
 
 
 class Jobicy:

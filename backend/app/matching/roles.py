@@ -17,7 +17,7 @@ EXCLUDED = rx(
     r"|\bmanager\b|\bdirector\b|\bvice president\b|\bvp\b|\bhead of\b|\bchief\b"
     r"|\bsales\b|\bpre-?sales\b|\brecruiter\b|\bsolutions? engineer\b|\bsupport engineer\b|\bcustomer\b"
     r"|\btalent (pool|community)\b|\bspontaneous\b|\bfuture opportunit"
-    r"|\bdata migration\b|\bmaster data\b|\btest data\b"
+    r"|\badvocate\b|\bevangelist\b|\bspecialist solutions? architect\b|\bdata migration\b|\bmaster data\b|\btest data\b"
 )
 
 DATA = r"(?:big data|data)"

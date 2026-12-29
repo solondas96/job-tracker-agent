@@ -94,7 +94,7 @@ class Lever(CompanyFeed):
             title=job["text"],
             company=self.company,
             description="\n".join(p for p in parts if p),
-            locations=[s for x in listed for s in remote_segments(x)],
+            locations=remote_segments("; ".join(x for x in listed if x)),
             remote=remote,
             posted_at=from_timestamp(job.get("createdAt"), milliseconds=True),
             salary_min=to_int(salary.get("min")),
@@ -119,7 +119,7 @@ class Ashby(CompanyFeed):
         listed = [job.get("location") or ""] + [
             x.get("location") or "" if isinstance(x, dict) else str(x) for x in secondary
         ]
-        locations = [s for x in listed for s in remote_segments(x)]
+        locations = remote_segments("; ".join(x for x in listed if x))
         address = ((job.get("address") or {}).get("postalAddress") or {}).get("addressCountry")
         vague = not any(countries_in_location(x) or "anywhere" in x.lower() for x in locations)
         if address and vague:

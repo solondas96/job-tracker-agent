@@ -58,6 +58,8 @@ def test_wanted_titles(title, role, level):
         "Spontaneous Application - Data Engineer",
         "Senior Database Administrator",
         "Test Data Engineer - Software & QA",
+        "Analytics Engineering Advocate - Europe",
+        "Specialist Solutions Architect, Data",
     ],
 )
 def test_unwanted_titles(title):

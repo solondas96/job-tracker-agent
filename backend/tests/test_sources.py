@@ -6,6 +6,7 @@ import respx
 
 from app.collector import http
 from app.collector.http import FeedError, make_client
+from app.collector.sources.base import remote_segments
 from app.collector.sources.companies import Ashby, Greenhouse, Lever, load_companies
 from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
@@ -254,3 +255,17 @@ def test_broken_feeds_raise(web, response):
 def test_company_list_loads():
     feeds = load_companies()
     assert len(feeds) == len({f.name for f in feeds}) > 0
+
+
+@pytest.mark.parametrize(
+    ("location", "kept"),
+    [
+        ("London; Remote", ["Remote"]),
+        ("Remote; United Kingdom", ["Remote", "United Kingdom"]),
+        ("Remote US; Remote India", ["Remote US", "Remote India"]),
+        ("United States; San Francisco", ["United States", "San Francisco"]),
+        ("Remote; Paris; Remote; Barcelona", ["Remote"]),
+    ],
+)
+def test_office_cities_beside_remote_are_dropped(location, kept):
+    assert remote_segments(location) == kept

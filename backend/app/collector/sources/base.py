@@ -5,6 +5,8 @@ from typing import Protocol
 
 import httpx
 
+from app.matching.places import is_whole_place
+
 
 @dataclass
 class RawPosting:
@@ -65,11 +67,16 @@ def to_int(value) -> int | None:
     return number if 0 < number < 2_000_000_000 else None
 
 
-REMOTE_WORD = re.compile(r"\b(remote|home[- ]?based|work from home|wfh|distributed|anywhere|worldwide)\b", re.I)
+REMOTE_WORD = re.compile(r"\b(remote|home[- ]?based|work from home|wfh|anywhere|worldwide)\b", re.I)
 
 
 def remote_segments(location: str) -> list[str]:
-    """ "London; Remote" offers an office or remote work, so only the remote part limits a remote hire."""
-    parts = [p.strip() for p in re.split(r"[;|•]|\s+or\s+|\s/\s", location) if p.strip()]
-    remote = [p for p in parts if REMOTE_WORD.search(p)]
-    return remote if remote and len(remote) < len(parts) else ([location] if location else [])
+    """Drop office cities when remote work is offered beside them.
+
+    "London; Remote" offers an office or remote work, so London does not limit a remote hire. A whole
+    country beside "Remote" usually is the limit, so "Remote; United Kingdom" keeps both.
+    """
+    parts = list(dict.fromkeys(p.strip() for p in re.split(r"[;|•]|\s+or\s+|\s/\s", location) if p.strip()))
+    if not any(REMOTE_WORD.search(p) for p in parts):
+        return parts
+    return [p for p in parts if REMOTE_WORD.search(p) or is_whole_place(p)]

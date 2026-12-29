@@ -34,10 +34,11 @@ class Himalayas:
 
     def fetch(self, client: httpx.Client) -> list[RawPosting]:
         found: dict[str, RawPosting] = {}
-        for country in self.countries:  # a country search also returns jobs open worldwide
+        # A country search also returns worldwide jobs, but they can fall outside its first pages.
+        for where in [*({"country": c} for c in self.countries), {"worldwide": "true"}]:
             for query in QUERIES:
                 for page in range(1, MAX_PAGES + 1):
-                    params = {"q": query, "country": country, "sort": "recent", "page": page}
+                    params = {"q": query, **where, "sort": "recent", "page": page}
                     data = get_json(client, f"{BASE}/jobs/api/search", params=params, headers=self.headers)
                     if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
                         raise FeedError("The response format changed: no jobs list")
