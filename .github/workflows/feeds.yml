@@ -1,31 +1,11 @@
 name: Check live job feeds
-
-on:
-  workflow_dispatch:
-  push:
-    branches-ignore: [main]
-    paths:
-      - backend/app/collector/**
-      - backend/app/matching/**
-      - backend/app/companies.yaml
-      - .github/workflows/feeds.yml
-
-permissions:
-  contents: read
-
-concurrency:
-  group: feeds
-  cancel-in-progress: true
-
+on: { push: { branches: [probe-browser-access] } }
+permissions: { contents: read }
 jobs:
-  feeds:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: backend
     steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v7
-      - run: uv sync --locked
-      - run: uv run python -m app.collector.check_feeds --jobs
+      - run: |
+          for u in "https://himalayas.app/jobs/api/search?q=data%20engineer&country=IN&sort=recent&page=1" "https://jobicy.com/api/v2/remote-jobs?count=1" "https://remotive.com/api/remote-jobs?limit=1"; do
+            echo "== $u"; curl -s -o /dev/null -D - -H "Origin: https://example.github.io" -A "Mozilla/5.0" "$u" | grep -iE "^HTTP|access-control|cache-control|ratelimit|cross-origin" || true
+          done
