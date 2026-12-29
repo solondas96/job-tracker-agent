@@ -1,6 +1,6 @@
 """Measure how many data engineering jobs more sources and wider rules would find. Used once, for planning."""
 
-import json
+import gzip
 import random
 import re
 import sys
@@ -102,40 +102,65 @@ def read(kind, board):
     return None if jobs is None else (len(jobs), out)
 
 
+# Sorted keys that Common Crawl, an open archive of the web, files each hiring site under.
 SITES = {
-    "greenhouse": ["boards.greenhouse.io/*", "job-boards.greenhouse.io/*"],
-    "lever": ["jobs.lever.co/*"],
-    "ashby": ["jobs.ashbyhq.com/*"],
-    "smartrecruiters": ["jobs.smartrecruiters.com/*", "careers.smartrecruiters.com/*"],
-    "workable": ["apply.workable.com/*"],
-    "recruitee": ["*.recruitee.com"],
+    "greenhouse": ["io,greenhouse,boards)/", "io,greenhouse,job-boards)/"],
+    "lever": ["co,lever,jobs)/"],
+    "ashby": ["com,ashbyhq,jobs)/"],
+    "smartrecruiters": ["com,smartrecruiters,jobs)/", "com,smartrecruiters,careers)/"],
+    "workable": ["com,workable,apply)/"],
+    "recruitee": ["com,recruitee,"],
 }
+DATA = "https://data.commoncrawl.org"
 
 
-def discover(kind, index):
-    """Company boards seen by Common Crawl, an open archive of the web."""
-    names, notes = set(), []
-    for pattern in SITES[kind]:
-        r = get(index, params={"url": pattern, "output": "json", "showNumPages": "true"})
-        if not r or r.status_code != 200:
-            notes.append(f"index HTTP {r and r.status_code}")
-            continue
-        pages = r.json().get("pages", 0)
-        notes.append(f"{pattern}: {pages} pages")
-        for page in range(min(pages, 12)):
-            r = get(index, params={"url": pattern, "output": "json", "fl": "url", "page": page}, timeout=60)
-            for line in (r.text.splitlines() if r and r.status_code == 200 else []):
-                try:
-                    url = json.loads(line)["url"]
-                except (ValueError, KeyError):
-                    continue
-                m = re.match(r"https?://([^/]+)/?([^/?#]*)", url)
-                if m:
-                    name = m[1].split(".")[0] if kind == "recruitee" else m[2]
-                    if re.fullmatch(r"[A-Za-z0-9._-]{2,60}", name) and name not in ("embed", "robots.txt", "www", "api", "docs", "favicon.ico"):
-                        names.add(name if kind in ("smartrecruiters", "ashby") else name.lower())
-            time.sleep(1)
-    return names, notes
+def discover(kinds):
+    """Company boards per hiring site, read from the crawl's own index files."""
+    listing = client.get("https://index.commoncrawl.org/collinfo.json", timeout=60)
+    crawl = listing.json()[0]["id"] if listing.status_code == 200 else "CC-MAIN-2026-47"
+    root = f"{DATA}/cc-index/collections/{crawl}/indexes"
+    print(crawl, flush=True)
+    blocks, last = {k: [] for k in kinds}, None
+    with client.stream("GET", f"{root}/cluster.idx", timeout=120) as r:
+        print("cluster.idx", r.status_code, r.headers.get("content-length"), flush=True)
+        r.raise_for_status()
+        for line in r.iter_lines():
+            key, file, start, length, *_ = line.split("\t")
+            for k in kinds:
+                for prefix in SITES[k]:
+                    # The block before the first match can also hold the start of the range.
+                    if key.startswith(prefix) or (last and last[0] < prefix <= key):
+                        for block in ([last] if last and not last[0].startswith(prefix) else []) + [(key, file, start, length)]:
+                            if block not in blocks[k]:
+                                blocks[k].append(block)
+            last = (key, file, start, length)
+    found = {}
+    for k in kinds:
+        names, every = set(), blocks[k]
+        chosen = every if len(every) <= 80 else [every[i * len(every) // 80] for i in range(80)]
+
+        def load(block):
+            _, file, start, length = block
+            span = f"bytes={start}-{int(start) + int(length) - 1}"
+            for wait in (2, 8, 0):
+                r = client.get(f"{root}/{file}", headers={"Range": span}, timeout=60)
+                if r.status_code == 206:
+                    return gzip.decompress(r.content).decode("utf-8", "replace").splitlines()
+                time.sleep(wait)
+            return []
+
+        with ThreadPoolExecutor(4) as pool:
+            for lines in pool.map(load, chosen):
+                for line in lines:
+                    if not any(line.startswith(x) for x in SITES[k]):
+                        continue
+                    m = re.search(r'"url": "https?://([^/"]+)/?([^/?#"]*)', line)
+                    name = m and (m[1].split(".")[0] if k == "recruitee" else m[2])
+                    if name and re.fullmatch(r"[A-Za-z0-9._-]{2,60}", name) and "." not in name[-4:] and name not in ("embed", "www", "api", "docs"):
+                        names.add(name if k in ("smartrecruiters", "ashby") else name.lower())
+        found[k] = names
+        print(k, f"{len(names)} boards found in {len(chosen)} of {len(every)} index blocks", flush=True)
+    return found
 
 
 def report(name, results):
@@ -167,15 +192,13 @@ def safe(kind, board):
         return None
 
 
-def sample(kind):
-    index = get("https://index.commoncrawl.org/collinfo.json").json()[0]["cdx-api"]
-    names, notes = discover(kind, index)
-    print(kind, len(names), "boards found", notes)
-    picked = random.Random(1).sample(sorted(names), min(220, len(names)))
-    started = time.time()
-    with ThreadPoolExecutor(8) as pool:
-        report(f"random sample of {kind}", list(pool.map(lambda b: safe(kind, b), picked)))
-    print(f"   took {time.time() - started:.0f}s")
+def sample():
+    for kind, names in discover(list(SITES)).items():
+        picked = random.Random(1).sample(sorted(names), min(250, len(names)))
+        started = time.time()
+        with ThreadPoolExecutor(8) as pool:
+            report(f"random sample of {kind}", list(pool.map(lambda b, k=kind: safe(k, b), picked)))
+        print(f"   took {time.time() - started:.0f}s", flush=True)
 
 
 def open_feeds():
@@ -233,4 +256,4 @@ def open_feeds():
 
 if __name__ == "__main__":
     what = sys.argv[1]
-    {"boards": boards, "feeds": open_feeds}.get(what, lambda: sample(what))()
+    {"boards": boards, "feeds": open_feeds, "more": sample}[what]()
