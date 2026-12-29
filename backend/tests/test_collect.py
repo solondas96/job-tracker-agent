@@ -1,0 +1,200 @@
+"""The daily run, with made-up feeds in place of real ones."""
+
+import httpx
+import pytest
+import respx
+
+from app.collector import http
+from app.collector.http import FeedError, make_client
+from app.collector.run import collect, load_previous
+from app.collector.sources.base import RawPosting
+from app.site_data import SiteData
+
+
+class FakeFeed:
+    def __init__(self, name, postings, *, employer=False, complete=True, closed=(), error=None):
+        self.name, self.source = name, name.split(":")[0]
+        self.site, self.from_employer, self.complete = name.title(), employer, complete
+        self.postings, self.closed, self.error = postings, set(closed), error
+
+    def fetch(self, client):
+        if self.error:
+            raise self.error
+        return self.postings
+
+    def find_closed(self, client, external_ids):
+        self.asked = external_ids
+        return self.closed & set(external_ids)
+
+
+def raw(id="1", title="Senior Data Engineer", company="Acme", locations=("India",), **kwargs):
+    return RawPosting(
+        external_id=id,
+        url=f"https://x/{id}",
+        title=title,
+        company=company,
+        description=kwargs.pop("description", "Build pipelines."),
+        locations=list(locations),
+        **kwargs,
+    )
+
+
+def run(previous, *feeds):
+    """Every run goes through the file format, as in real life."""
+    data = collect(previous, feeds, None)
+    return SiteData.model_validate_json(data.model_dump_json())
+
+
+def titles(data):
+    return {j.title for j in data.jobs}
+
+
+def test_second_run_adds_nothing_and_keeps_ids():
+    feed = FakeFeed("jobicy", [raw("1"), raw("2", title="Lead Data Engineer")])
+    first = run(None, feed)
+    second = run(first, feed)
+    assert (first.runs[0].new_jobs, second.runs[0].new_jobs, second.runs[0].closed_jobs) == (2, 0, 0)
+    assert second.jobs == first.jobs
+    rebuilt = run(None, feed)
+    assert {j.id for j in rebuilt.jobs} == {j.id for j in first.jobs}
+
+
+def test_same_job_on_two_sites_is_merged_and_employer_wins():
+    board = FakeFeed("himalayas", [raw("h", company="Acme, Inc.", title="Sr. Data Engineer (Remote)")])
+    employer = FakeFeed("greenhouse:acme", [raw("g", description="You know dbt.")], employer=True)
+    data = run(run(None, board), employer, board)
+    [job] = data.jobs
+    assert data.runs[0].new_jobs == 0
+    assert (job.title, job.apply_url, job.skills) == ("Senior Data Engineer", "https://x/g", ["dbt"])
+    assert {p.source for p in job.postings} == {"himalayas", "greenhouse"}
+
+
+def test_named_country_beats_vague_employer_text():
+    employer = FakeFeed("greenhouse:acme", [raw("g", locations=["Remote"])], employer=True)
+    board = FakeFeed("himalayas", [raw("h", locations=["India"])])
+    data = None
+    for _ in range(2):
+        data = run(data, employer, board)
+        [job] = data.jobs
+        assert (job.scope, job.allowed_countries) == ("restricted", ["IN"])
+
+
+def test_same_title_for_different_countries_stays_separate():
+    feed = FakeFeed("greenhouse:acme", [raw("1"), raw("2", locations=["Remote, US"])], employer=True)
+    data = run(run(None, feed), feed, FakeFeed("jobicy", [raw("3", locations=["US"])]))
+    assert len(data.jobs) == 2
+
+
+def test_unwanted_jobs_are_not_saved():
+    feed = FakeFeed(
+        "jobicy",
+        [
+            raw("1", title="Data Analyst"),
+            raw("2", remote=False),
+            raw("3", description="You will work 3 days a week in the office."),
+            raw("4"),
+        ],
+    )
+    data = run(None, feed)
+    assert len(data.jobs) == 1 and (data.feeds[0].fetched, data.feeds[0].matched) == (4, 1)
+
+
+def test_closed_job_leaves_the_list():
+    both, one = [raw("1"), raw("2", title="Data Architect")], [raw("1")]
+    data = run(run(None, FakeFeed("jobicy", both)), FakeFeed("jobicy", one))
+    assert data.runs[0].closed_jobs == 1 and titles(data) == {"Senior Data Engineer"}
+
+
+def test_job_stays_while_one_site_lists_it():
+    board = FakeFeed("himalayas", [raw("h")], complete=False)
+    data = run(None, FakeFeed("greenhouse:acme", [raw("g")]), board)
+    for _ in range(3):  # the empty board is suspicious at first, then believed
+        data = run(data, FakeFeed("greenhouse:acme", []), board)
+    assert [p.source for p in data.jobs[0].postings] == ["himalayas"]
+
+
+def test_partial_feed_closes_only_confirmed_or_unwanted_jobs():
+    old = [raw("1"), raw("2", title="Data Architect"), raw("3", title="Staff Data Engineer")]
+    data = run(None, FakeFeed("himalayas", old, complete=False))
+    now_in_office = raw("3", title="Staff Data Engineer", description="This role is hybrid.")
+    feed = FakeFeed("himalayas", [raw("4", title="Lead Data Engineer"), now_in_office], complete=False, closed=["2"])
+    data = run(data, feed)
+    assert set(feed.asked) == {"1", "2"}
+    assert titles(data) == {"Senior Data Engineer", "Lead Data Engineer"}
+
+
+def test_failed_feed_does_not_stop_others_or_close_jobs():
+    data = run(None, FakeFeed("jobicy", [raw("1")]))
+    data = run(
+        data,
+        FakeFeed("jobicy", [], error=FeedError("HTTP 500 after 3 attempts")),
+        FakeFeed("lever:x", [], error=KeyError("title")),
+        FakeFeed("himalayas", [raw("2", title="Data Architect")], complete=False),
+    )
+    assert (data.runs[0].status, data.runs[0].new_jobs, data.runs[0].closed_jobs) == ("partial", 1, 0)
+    feeds = {f.feed: f for f in data.feeds}
+    assert feeds["jobicy"].error == "HTTP 500 after 3 attempts" and feeds["jobicy"].last_success_at
+    assert "KeyError" in feeds["lever:x"].error and feeds["lever:x"].last_success_at is None
+
+
+def test_all_feeds_failing_fails_the_run():
+    assert run(None, FakeFeed("jobicy", [], error=FeedError("down"))).runs[0].status == "failed"
+
+
+def test_one_bad_posting_saves_nothing_from_that_feed():
+    bad = raw("2", title="Data Architect")
+    bad.url = None
+    data = run(None, FakeFeed("jobicy", [raw("1"), bad]))
+    assert (data.feeds[0].status, data.jobs) == ("failed", [])
+
+
+def test_sudden_drop_is_flagged_then_believed():
+    full = [raw(str(i), title=f"Senior Data Engineer {i}") for i in range(20)]
+    data = None
+    for _ in range(3):
+        data = run(data, FakeFeed("jobicy", full))
+    for expected in ("suspicious", "suspicious", "ok"):
+        data = run(data, FakeFeed("jobicy", full[:3]))
+        assert data.feeds[0].status == expected
+        assert data.runs[0].closed_jobs == (17 if expected == "ok" else 0)
+
+
+def test_removed_company_and_older_title_rules_are_cleaned_up():
+    data = run(None, FakeFeed("lever:gone", [raw("1")]), FakeFeed("jobicy", [raw("2", company="Globex")]))
+    kept = run(data, FakeFeed("jobicy", [raw("2", company="Globex")]))
+    assert [j.company for j in kept.jobs] == ["Globex"]
+    for job in data.jobs:
+        job.title = "Data Entry Specialist"
+    assert run(data, FakeFeed("jobicy", [], error=FeedError("down"))).jobs == []
+
+
+def test_only_a_missing_file_counts_as_a_first_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(http.time, "sleep", lambda _: None)
+    data = run(None, FakeFeed("jobicy", [raw()]))
+    place = "https://site.example/data/jobs.json"
+    with respx.mock() as web, make_client() as client:
+        web.get(place).respond(200, text=data.model_dump_json())
+        assert load_previous(client, place) == data
+        web.get(place).respond(404)
+        assert load_previous(client, place) is None
+        web.get(place).respond(500)
+        with pytest.raises(FeedError):
+            load_previous(client, place)
+        web.get(place).respond(403)
+        with pytest.raises(httpx.HTTPStatusError):
+            load_previous(client, place)
+        web.get(place).respond(200, text="<html>")
+        with pytest.raises(ValueError):
+            load_previous(client, place)
+
+
+@pytest.mark.parametrize(
+    ("pay", "expected"),
+    [
+        (dict(salary_max=100_000, salary_currency="USD", salary_period="annual"), 100_000),
+        (dict(salary_max=50, salary_currency="USD", salary_period="hourly"), 96_000),
+        (dict(salary_max=100_000, salary_currency="XYZ"), None),
+    ],
+)
+def test_salary_in_dollars(pay, expected):
+    assert run(None, FakeFeed("jobicy", [raw(**pay)])).jobs[0].salary_usd_year == expected

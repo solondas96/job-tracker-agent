@@ -1,0 +1,73 @@
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+export type Job = Schemas['Job']
+export type SiteData = Schemas['SiteData']
+export type FeedHealth = Schemas['Feed']
+export type Run = Schemas['Run']
+export type Role = Job['role']
+export type Level = Job['level']
+export type Source = Schemas['Posting']['source']
+export type Label = 'open' | 'worldwide' | 'unclear' | 'not_open'
+
+export type Preferences = { home: string; future: string }
+
+/** Whether someone living in `country` can apply. */
+export function labelFor(job: Job, country: string): Label {
+  if (job.excluded_countries.includes(country)) return 'not_open'
+  if (job.scope !== 'restricted') return job.scope
+  return job.allowed_countries.includes(country) ? 'open' : 'not_open'
+}
+
+export const canApply = (label: Label) => label === 'open' || label === 'worldwide'
+
+export type Filters = {
+  labels: Label[]
+  roles: string[]
+  levels: string[]
+  sources: string[]
+  search: string
+  hasSalary: boolean
+  minSalaryUsd: number
+  futureToo: boolean
+  sort: 'best' | 'newest'
+}
+
+export const NO_FILTERS: Filters = {
+  labels: [], roles: [], levels: [], sources: [], search: '', hasSalary: false, minSalaryUsd: 0, futureToo: false, sort: 'best',
+}
+
+const age = (job: Job) => Date.parse(job.posted_at ?? job.first_seen_at)
+
+export function findJobs(jobs: Job[], where: Preferences, filters: Filters): Job[] {
+  const labels = filters.labels.length ? filters.labels : (['open', 'worldwide'] satisfies Label[])
+  const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean)
+  const among = (chosen: string[], value: string) => !chosen.length || chosen.includes(value)
+  const newest = (a: Job, b: Job) => age(b) - age(a) || a.id.localeCompare(b.id)
+  return jobs
+    .filter((job) => {
+      const text = `${job.title} ${job.company} ${job.skills.join(' ')} ${job.location_text}`.toLowerCase()
+      return labels.includes(labelFor(job, where.home))
+        && among(filters.roles, job.role)
+        && among(filters.levels, job.level)
+        && (!filters.sources.length || job.postings.some((p) => filters.sources.includes(p.source)))
+        && (!filters.hasSalary || Boolean(job.salary_min || job.salary_max || job.salary_text))
+        && (!filters.minSalaryUsd || (job.salary_usd_year ?? 0) >= filters.minSalaryUsd)
+        && (!filters.futureToo || !where.future || canApply(labelFor(job, where.future)))
+        && words.every((word) => text.includes(word))
+    })
+    .sort((a, b) => (filters.sort === 'best' && b.score - a.score) || newest(a, b))
+}
+
+/** Jobs first seen on the day of the latest check, in the reader's own time zone. */
+export function newJobs(data: SiteData): Job[] {
+  const run = data.runs[0]
+  if (!run) return []
+  const start = new Date(run.started_at)
+  start.setHours(0, 0, 0, 0)
+  return data.jobs.filter((job) => Date.parse(job.first_seen_at) >= start.getTime())
+}
+
+/** The check runs daily, so a gap this long means it has stopped. */
+export const isStale = (data: SiteData, now = Date.now()) =>
+  data.runs.length > 0 && now - Date.parse(data.runs[0].started_at) > 36 * 3_600_000

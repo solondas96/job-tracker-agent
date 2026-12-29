@@ -1,0 +1,72 @@
+import type { Job, Label, Source } from './data/jobs'
+import type { TrackerStatus } from './data/storage'
+
+export const ROLES = {
+  data_engineer: 'Data engineer',
+  data_architect: 'Data architect',
+  data_platform: 'Data platform',
+  ai_data: 'Data and AI',
+  analytics_engineer: 'Analytics engineer',
+} as const satisfies Record<Job['role'], string>
+
+export const LEVELS = {
+  senior: 'Senior',
+  lead: 'Lead',
+  staff: 'Staff',
+  principal: 'Principal',
+  architect: 'Architect',
+  unstated: 'Level not stated',
+} as const satisfies Record<Job['level'], string>
+
+export const SOURCES = {
+  himalayas: 'Himalayas',
+  jobicy: 'Jobicy',
+  greenhouse: 'Company site',
+  lever: 'Company site',
+  ashby: 'Company site',
+} as const satisfies Record<Source, string>
+
+export const STATUSES = {
+  saved: 'Saved',
+  applied: 'Applied',
+  interviewing: 'Interviewing',
+  offer: 'Offer',
+  rejected: 'Rejected',
+} as const satisfies Record<TrackerStatus, string>
+
+export function labelText(label: Label, home: string): string {
+  const place = home || 'your country'
+  return { open: `Open to ${place}`, worldwide: 'Worldwide', unclear: 'Country unclear', not_open: `Not open to ${place}` }[label]
+}
+
+const DAY = 86_400_000
+
+export function ago(iso: string, now = Date.now()): string {
+  const days = Math.floor((now - Date.parse(iso)) / DAY)
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  if (days < 30) return `${days} days ago`
+  const months = Math.floor(days / 30)
+  return months === 1 ? '1 month ago' : `${months} months ago`
+}
+
+export const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+
+/** A plain date such as 2026-12-30, shown without shifting it between time zones. */
+export const plainDate = (value: string) =>
+  new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+
+export function salary(job: Job): string {
+  const { salary_min: low, salary_max: high, salary_currency: currency } = job
+  if (!low && !high) return job.salary_text
+  const amount = (n: number) =>
+    n >= 10_000 ? `${(n / 1000).toLocaleString('en', { maximumFractionDigits: 1 })}k` : n.toLocaleString('en')
+  const range = low && high && low !== high ? `${amount(low)} to ${amount(high)}` : amount((high ?? low)!)
+  const period = (job.salary_period ?? 'year').replace('annual', 'year').replace(/ly$/, '')
+  return `${currency ?? ''} ${range} a ${period}`.trim().replace('a hour', 'an hour')
+}
+
+/** True once the whole day is over where the person is. */
+export const isPast = (date: string | null, now = Date.now()) =>
+  date !== null && new Date(`${date}T23:59:59`).getTime() < now
