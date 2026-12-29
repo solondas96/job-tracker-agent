@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { JobResults } from '../components/JobResults'
@@ -21,25 +21,34 @@ export function AllJobs({ data }: { data: SiteData }) {
   const page = Math.max(1, Number(params.get('page')) || 1)
   const [search, setSearch] = useState(params.get('q') ?? '')
 
-  const change = (edit: (next: URLSearchParams) => void, replace = false) =>
-    setParams((current) => {
-      const next = new URLSearchParams(current)
-      edit(next)
-      next.delete('page')
-      return next
-    }, { replace })
+  // Read from the address itself. The router's own copy can be one change behind.
+  const change = (edit: (next: URLSearchParams) => void, replace = false) => {
+    const next = new URLSearchParams(window.location.search)
+    edit(next)
+    next.delete('page')
+    setParams(next, { replace })
+  }
   const setOne = (key: string, value: string) => change((n) => (value ? n.set(key, value) : n.delete(key)))
   const setMany = (key: string, values: string[]) =>
     change((n) => { n.delete(key); values.forEach((v) => n.append(key, v)) })
 
   const typed = search.trim()
   const applied = params.get('q') ?? ''
+  const sent = useRef(applied)
   useEffect(() => {
-    if (typed === applied) return
-    const timer = setTimeout(() => change((n) => (typed ? n.set('q', typed) : n.delete('q')), true), 300)
+    const timer = setTimeout(() => {
+      if (typed === (new URLSearchParams(window.location.search).get('q') ?? '')) return
+      sent.current = typed
+      change((n) => (typed ? n.set('q', typed) : n.delete('q')), true)
+    }, 300)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed])
+  // Back and Forward change the search too. What was just typed here must not be replaced.
+  useEffect(() => {
+    if (applied !== sent.current) setSearch(applied)
+    sent.current = applied
+  }, [applied])
 
   const checkboxes = (key: string, options: [string, string][]) => {
     const chosen = params.getAll(key)
@@ -134,7 +143,9 @@ export function AllJobs({ data }: { data: SiteData }) {
             jobs={jobs}
             page={page}
             onPage={(next) => {
-              setParams((current) => { const n = new URLSearchParams(current); n.set('page', String(next)); return n })
+              const query = new URLSearchParams(window.location.search)
+              query.set('page', String(next))
+              setParams(query)
               window.scrollTo(0, 0)
             }}
             empty={<p>No jobs match.{filtered ? ' Try removing a filter.' : ''}</p>}

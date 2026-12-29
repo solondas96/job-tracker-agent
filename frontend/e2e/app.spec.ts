@@ -44,6 +44,7 @@ test('search and filters survive a reload', async ({ page }) => {
   await expect(page.getByLabel('Search')).toHaveValue('contoso')
   await expect(page.locator('li.job')).toHaveCount(1)
   await page.getByRole('button', { name: 'Clear all filters' }).click()
+  await expect(page.getByLabel('Search')).toHaveValue('')
   await expect(page.getByText('Page 1 of 2')).toBeVisible()
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByText('Page 2 of 2')).toBeVisible()
@@ -53,6 +54,24 @@ test('search and filters survive a reload', async ({ page }) => {
   await page.getByLabel('Not open to India').click()
   await expect(page.getByLabel('Not open to India')).toBeChecked()
   await expect(row(page, 'Lead Data Engineer', 'Northwind')).toContainText('Not open to India')
+})
+
+test('a filter set right after a search is kept, and Back brings the search back', async ({ page }) => {
+  await page.goto('jobs')
+  const details = page.locator('.filters details')
+  if ((await details.getAttribute('open')) === null) await details.locator('summary').click()
+  await page.getByLabel('Search').fill('contoso')
+  await page.getByRole('checkbox', { name: 'Data architect', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Senior', exact: true }).click()
+  await expect(page).toHaveURL(/role=data_architect.*level=senior.*q=contoso/)
+  await expect(page.getByRole('checkbox', { name: 'Data architect', exact: true })).toBeChecked()
+  await page.getByRole('button', { name: 'Clear all filters' }).click()
+  await page.getByRole('checkbox', { name: 'Lead', exact: true }).click()
+  await page.waitForTimeout(400) // longer than the search waits
+  await expect(page.getByRole('checkbox', { name: 'Lead', exact: true })).toBeChecked()
+  await page.goBack()
+  await page.goBack()
+  await expect(page.getByLabel('Search')).toHaveValue('contoso')
 })
 
 test('a job can be tracked from saved to applied, with notes', async ({ page }) => {
