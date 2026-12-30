@@ -5,7 +5,6 @@ opened once, and the ones that answer are written to OUT, which replaces `app/bo
 """
 
 import gzip
-import random
 import re
 import sys
 import time
@@ -39,7 +38,7 @@ CHECK_FOR = 15 * 60
 CASE_MATTERS = {"ashby", "smartrecruiters"}
 NOT_A_COMPANY = re.compile(
     r"^(embed|www|api|docs|j|jobs|careers?|app|help|support|static|assets|robots|sitemap)$"
-    r"|\b(demo|sandbox|test(ing)?|staging|example)\b|\.(txt|xml|ico|js|css|php|html?)$",
+    r"|\b(demo|sandbox|test(ing)?|staging|example)\b|(sandbox|impltest|tester)$|\.(txt|xml|ico|js|css|php|html?)$",
     re.I,
 )
 
@@ -93,7 +92,7 @@ def answers(client: httpx.Client, kind: str, board: str, stop_at: float) -> tupl
 
 def main() -> None:
     lines = []
-    with make_client() as client, ThreadPoolExecutor(max_workers=24) as pool:
+    with make_client() as client:
         crawl = newest_crawl(client)
         jobs = {}
         for kind, blocks in find_blocks(client, crawl).items():
@@ -111,9 +110,10 @@ def main() -> None:
             print(f"{kind}: {len(boards)} addresses in {len(blocks)} blocks of {crawl}", flush=True)
             jobs |= {(kind, b): None for b in sorted(boards.values())}
         stop_at = time.monotonic() + CHECK_FOR
-        # In mixed order, so that one slow site cannot hold every worker.
-        for kind, board in random.sample(list(jobs), len(jobs)):
-            jobs[kind, board] = pool.submit(answers, client, kind, board, stop_at)
+        # Each hiring site has its own workers, so a slow one does not hold up the others.
+        pools = {kind: ThreadPoolExecutor(max_workers=6) for kind in PREFIXES}
+        for kind, board in jobs:
+            jobs[kind, board] = pools[kind].submit(answers, client, kind, board, stop_at)
         lines = [f"{kind} {board}" for (kind, board), job in jobs.items() if job.result()[0]]
     for (kind, said), count in sorted(Counter((kind, job.result()[1]) for (kind, _), job in jobs.items()).items()):
         print(f"{kind}: {count} said {said}")

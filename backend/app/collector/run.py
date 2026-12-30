@@ -13,6 +13,7 @@ import time
 from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,7 +39,8 @@ log = logging.getLogger("collector")
 
 ACCEPT_DROP_AFTER = 3
 KEEP_RUNS = 30
-WORKERS = 24
+# For each kind of site, so that a slow one does not hold up the others.
+WORKERS = 6
 MANY_FAILED = 0.1
 # Seconds for boards found automatically. Any not reached keep their jobs and are read on another day.
 READ_FOR = 25 * 60
@@ -137,13 +139,12 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     failed: Counter[str] = Counter()
     new_jobs = late = 0
 
-    # Sites are asked in turn, see http.take_turn, so many workers do not mean many requests to one site.
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        # Boards found automatically start in mixed order, so one slow site cannot hold every worker.
-        # Those with jobs go before the rest.
-        order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode()) if f.found else 0))
-        stop_at = time.monotonic() + READ_FOR
-        running = {f.name: pool.submit(read_in_time, f, client, started, stop_at) for f in order}
+    # Those with jobs go before the rest.
+    order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode())))
+    stop_at = time.monotonic() + READ_FOR
+    with ExitStack() as stack:
+        pools = {s: stack.enter_context(ThreadPoolExecutor(WORKERS)) for s in {f.source for f in due}}
+        running = {f.name: pools[f.source].submit(read_in_time, f, client, started, stop_at) for f in order}
         for feed in due:
             before = earlier.get(feed.name)
             history = [(before.status, before.fetched), *before.history][:10] if before else []
