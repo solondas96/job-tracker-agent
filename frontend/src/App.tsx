@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 
 import { colorsOf } from './colors'
@@ -31,8 +31,13 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen.pathname])
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.look = look
+    // The bar around the page on a phone follows the choice too.
+    document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]').forEach((meta) => {
+      const own = meta.media.includes('dark') ? 'dark' : 'light'
+      meta.content = (look === 'system' ? own : look) === 'dark' ? '#000000' : '#ffffff'
+    })
   }, [look])
   const beside = Boolean(state?.background && data)
 
