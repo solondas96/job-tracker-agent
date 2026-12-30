@@ -35,7 +35,7 @@ test('a wrong file changes nothing', () => {
   const unsafe = JSON.parse(before)
   unsafe.tracker.a.job.apply_url = 'javascript:alert(1)'
   for (const text of ['', 'hello', '{}', '[]', before.replace('"saved"', '"hired"'), JSON.stringify(unsafe)]) {
-    expect(() => restoreBackup(text), text).toThrow(/not a job tracker backup/)
+    expect(() => restoreBackup(text), text).toThrow(/not an Upstream backup/)
   }
   expect(makeBackup()).toBe(before)
 })

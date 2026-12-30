@@ -1,7 +1,7 @@
-# Job tracker
+# Upstream
 
-Finds new data engineering jobs every day, shows which are remote, hybrid or on-site and who can apply from where, and
-tracks your applications.
+Upstream finds new data engineering jobs every day, shows which are remote, hybrid or on-site and who can apply from
+where, and tracks your applications.
 It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracker-agent/>
 
 ## Using it
