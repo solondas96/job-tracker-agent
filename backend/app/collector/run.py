@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zlib import crc32
 
@@ -47,8 +47,11 @@ KEEP_DAYS = 730
 # For each kind of site, so that a slow one does not hold up the others.
 WORKERS = 6
 MANY_FAILED = 0.1
+# Workable answers 500 requests, then refuses for a while, so its many boards take two weeks.
+TWO_WEEKS = {"workable"}
 # Seconds for boards found automatically. Any not reached keep their jobs and are read on another day.
 READ_FOR = 25 * 60
+FORGOTTEN = timedelta(days=365)
 SEARCH_COUNTRIES = ["IN", "AE"]
 
 
@@ -64,8 +67,9 @@ def default_feeds() -> list[Feed]:
 
 
 def is_due(feed: Feed, busy: set[str], now: datetime) -> bool:
-    """Boards found automatically are read every day while they have data jobs, and otherwise once a week."""
-    return not feed.found or feed.name in busy or crc32(feed.name.encode()) % 7 == now.toordinal() % 7
+    """Boards found automatically are read every day while they have data jobs, and otherwise once a week or two."""
+    days = 14 if feed.source in TWO_WEEKS else 7
+    return not feed.found or feed.name in busy or crc32(feed.name.encode()) % days == now.toordinal() % days
 
 
 def is_wanted(posting: RawPosting) -> bool:
@@ -86,6 +90,17 @@ def looks_wrong(history: list[tuple[str, int]], fetched: int) -> str:
     return f"Returned {fetched} jobs, usually about {usual:.0f}. Nothing was marked closed."
 
 
+def worth_listing(feed: Feed, postings: list[RawPosting], now: datetime) -> list[RawPosting]:
+    """One of each job a company lists several times over, and none that a forgotten board still shows years later."""
+    kept: dict[tuple, RawPosting] = {}
+    # The oldest is kept, so that a repeat added later does not replace the job people already know.
+    for posting in sorted(postings, key=lambda p: (p.posted_at or now, p.external_id)):
+        if feed.found and posting.posted_at and now - posting.posted_at > FORGOTTEN:
+            continue
+        kept.setdefault((posting.company, posting.title.strip().lower(), *sorted(posting.locations)), posting)
+    return list(kept.values())
+
+
 @dataclass
 class Reading:
     fetched: int
@@ -101,13 +116,23 @@ def read(feed: Feed, client: httpx.Client | None, now: datetime) -> Reading:
         if feed.found and error.status in (404, 410):  # the company closed its board
             return Reading(0, [], set())
         raise
-    return Reading(
-        len(postings), [prepare(feed, p, now) for p in postings if is_wanted(p)], {p.external_id for p in postings}
-    )
+    wanted = worth_listing(feed, [p for p in postings if is_wanted(p)], now)
+    return Reading(len(postings), [prepare(feed, p, now) for p in wanted], {p.external_id for p in postings})
 
 
-def read_in_time(feed: Feed, client: httpx.Client | None, now: datetime, stop_at: float) -> Reading | None:
-    return None if feed.found and time.monotonic() > stop_at else read(feed, client, now)
+def read_in_time(
+    feed: Feed, client: httpx.Client | None, now: datetime, stop_at: float, refusing: set[str]
+) -> Reading | None:
+    """Nothing when a board found automatically was not reached: out of time, or its site wants no more requests."""
+    if feed.found and (time.monotonic() > stop_at or feed.source in refusing):
+        return None
+    try:
+        return read(feed, client, now)
+    except FeedError as error:
+        if feed.found and error.status == 429:
+            refusing.add(feed.source)
+            return None
+        raise
 
 
 def apply(book: JobBook, feed: Feed, reading: Reading, history: list, client: httpx.Client | None) -> tuple[int, str]:
@@ -147,9 +172,10 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     # Those with jobs go before the rest.
     order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode())))
     stop_at = time.monotonic() + READ_FOR
+    refusing: set[str] = set()
     with ExitStack() as stack:
         pools = {s: stack.enter_context(ThreadPoolExecutor(WORKERS)) for s in {f.source for f in due}}
-        running = {f.name: pools[f.source].submit(read_in_time, f, client, started, stop_at) for f in order}
+        running = {f.name: pools[f.source].submit(read_in_time, f, client, started, stop_at, refusing) for f in order}
         for feed in due:
             before = earlier.get(feed.name)
             history = [(before.status, before.fetched), *before.history][:10] if before else []
@@ -193,7 +219,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
             )
 
     if late:
-        log.info("%d boards were not reached in time", late)
+        log.info("%d boards were not reached this time", late)
     jobs = book.open_jobs()
     rates = read_rates(client, previous.rates if previous else {})
     for job in jobs:

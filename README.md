@@ -108,10 +108,13 @@ installed app keeps its own notes, so download a backup in the browser first and
 | Source | What it covers | How often |
 | --- | --- | --- |
 | About 160 chosen companies | Their own career pages, listed in `backend/app/companies.yaml` | Daily |
-| About 10,400 other company job boards | Every company page found on Greenhouse, Ashby, SmartRecruiters, Workable and Recruitee, listed in `backend/app/boards.txt` | Daily while they have data jobs, otherwise weekly |
+| About 10,400 other company job boards | Every company page found on Greenhouse, Ashby, SmartRecruiters, Workable and Recruitee, listed in `backend/app/boards.txt` | Daily while they have data jobs, otherwise once a week, or every two weeks on Workable, which limits how much can be read |
 | Himalayas and Jobicy | Remote jobs worldwide | Daily |
 | Arbeitnow | Jobs in Europe, mostly Germany | Daily |
 | Platsbanken | Sweden's public job service | Daily |
+
+A job that one company lists several times for the same place is shown once. On the company boards found automatically,
+anything posted over a year ago is left out, because forgotten boards keep old jobs up for years.
 
 The company boards were found in [Common Crawl](https://commoncrawl.org), an open archive of the web. To look for new ones
 every few months, open Actions, choose **Find company boards** and press **Run workflow**. Then download `boards` from the

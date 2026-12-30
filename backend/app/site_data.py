@@ -112,7 +112,9 @@ class BoardGroup(BaseModel):
 
     source: Source
     total: int
-    checked: int = Field(description="How many were due in the last run. Each is read at least once a week")
+    checked: int = Field(
+        description="How many were due in the last run. Those without data jobs take turns over a week or two"
+    )
     failed: int
     with_jobs: int
 
