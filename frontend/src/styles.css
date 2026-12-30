@@ -331,7 +331,7 @@ label.row { justify-content: space-between; }
 .check input:checked { background: light-dark(#8a2be2, #a855f7); }
 .check input:checked::after { translate: 20px 0; }
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: light-dark(#28a745, #30d158); }
-.dot.partial, .dot.suspicious { background: #ff9f0a; } .dot.failed { background: light-dark(#e0303c, #ff453a); }
+.dot.partial, .dot.suspicious { background: #ff9f0a; } .dot.failed { background: light-dark(#e0303c, #ff453a); } .dot.waiting { background: var(--quiet); }
 .row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .value { color: var(--quiet); text-align: right; font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 summary { cursor: pointer; color: var(--tint); min-height: 44px; padding: .6rem 0; font-weight: 560; }

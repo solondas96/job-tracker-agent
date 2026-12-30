@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react'
 
 import { Screen } from '../components/Screen'
+import { dailyChecks, type DayCheck } from '../data/checks'
 import type { BoardGroup, FeedHealth, SiteData } from '../data/jobs'
-import { dateTime, HOSTS, SOURCES } from '../format'
+import { dateTime, HOSTS, plainDate, SOURCES } from '../format'
 
 const STATE = { ok: 'Working', suspicious: 'Check', failed: 'Failed' } as const
 const RUN = { ok: 'All sources worked', partial: 'Some sources had problems', failed: 'Failed' } as const
@@ -18,6 +19,7 @@ export function SourceHealth({ data: { feeds, runs, boards = [] } }: { data: Sit
   const good = listed.filter((f) => f.status === 'ok').length + sum('checked') - sum('failed')
   const all = listed.length + sum('checked')
   const read = feeds.reduce((n, f) => n + f.fetched, 0)
+  const mornings = dailyChecks(runs)
   return (
     <Screen title="Source health">
       <div className="health">
@@ -27,6 +29,7 @@ export function SourceHealth({ data: { feeds, runs, boards = [] } }: { data: Sit
           <p className="lead">{read.toLocaleString()} jobs read on {dateTime(runs[0].started_at)}{boards.length ? `. ${(listed.length + sum('total')).toLocaleString()} sources in all` : ''}</p>
         </div>
       </div>
+      {mornings.length ? <Mornings days={mornings} /> : null}
       <h2>Job boards</h2>
       <FeedList feeds={feeds.filter((f) => !isCompany(f))} />
       {boards.length ? (
@@ -52,6 +55,33 @@ export function SourceHealth({ data: { feeds, runs, boards = [] } }: { data: Sit
         ))}
       </ul>
     </Screen>
+  )
+}
+
+const MORNING = { on_time: 'ok', late: 'suspicious', waiting: 'waiting', missed: 'failed' } as const
+
+function Mornings({ days }: { days: DayCheck[] }) {
+  const over = days.filter((d) => d.state !== 'waiting')
+  const good = over.filter((d) => d.state === 'on_time').length
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { timeStyle: 'short' })
+  const words = (d: DayCheck) => d.state === 'waiting' ? 'Not yet checked' : d.ready ? `${d.state === 'late' ? 'Late, ready' : 'Ready'} at ${time(d.ready)}` : 'No check'
+  return (
+    <>
+      <h2>Ready each morning</h2>
+      <details>
+        <summary>{over.length ? `On time on ${good} of the last ${over.length} ${over.length === 1 ? 'day' : 'days'}` : 'The first morning is still to come'}</summary>
+        <ul className="group">
+          {days.map((d) => (
+            <li key={d.date} className="row">
+              <span className={`dot ${MORNING[d.state]}`} />
+              <div><p>{plainDate(d.date)}</p></div>
+              <p className="value">{words(d)}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <p className="hint note">On time means that the new list is ready before 8 AM in India.</p>
+    </>
   )
 }
 

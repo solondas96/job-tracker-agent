@@ -44,7 +44,8 @@ from app.site_data import Feed as FeedRecord
 log = logging.getLogger("collector")
 
 ACCEPT_DROP_AFTER = 3
-KEEP_RUNS = 30
+# Enough for two weeks, even with several changes published a day.
+KEEP_RUNS = 100
 KEEP_DAYS = 730
 # For each kind of site, so that a slow one does not hold up the others.
 WORKERS = 6

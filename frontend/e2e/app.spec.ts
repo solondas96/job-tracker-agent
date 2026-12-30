@@ -314,6 +314,24 @@ test('a source that failed is named with the reason', async ({ page }, info) => 
   await expect(page.getByRole('listitem').filter({ hasText: 'brokenco' })).toContainText('503')
 })
 
+test('the sources screen says on which mornings the list was ready in time', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-06T06:00:00Z'))
+  await page.route('**/data/jobs.json', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    const run = (day: string, start: string, end: string) => ({ ...data.runs[0], started_at: `${day}T${start}Z`, finished_at: `${day}T${end}Z` })
+    data.runs = [run('2027-01-06', '01:40:00', '01:52:00'), run('2027-01-05', '08:37:00', '08:40:00'), run('2027-01-03', '01:40:00', '01:50:00')]
+    await route.fulfill({ response, json: data })
+  })
+  await page.goto('sources')
+  await page.getByText('On time on 1 of the last 3 days').click()
+  const day = (name: string) => page.getByRole('listitem').filter({ hasText: name }).first()
+  await expect(day('6 Jan')).toContainText('Ready at 07:22')
+  await expect(day('5 Jan')).toContainText('Late, ready at 14:10')
+  await expect(day('4 Jan')).toContainText('No check')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/mornings-${test.info().project.name}.png` })
+})
+
 test('moving country changes the labels', async ({ page }) => {
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByLabel('The country you work from').selectOption({ label: 'United Arab Emirates' })
