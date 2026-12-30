@@ -18,13 +18,15 @@ def rx(pattern: str) -> re.Pattern[str]:
 
 # Headings. The first kind that fits a short line wins, so "Preferred qualifications" is not a must.
 HEADINGS = [
+    ("other", rx(r"salary|compensation|benefits|perks|pay range")),
     (
         "nice",
         rx(
-            r"nice[- ]to[- ]ha|good[- ]to[- ]have|bonus|preferred|desir(?:ed|able)|\ba plus\b|\bplus(?:es)?\b|extra credit"
-            r"|(?:even )?better if|stand out|great to have|optional|would be (?:nice|great)|von vorteil|meriterande"
+            r"nice[- ]to[- ]ha|good[- ]to[- ]have|bonus|preferred|desir(?:ed|able)|\ba plus\b|^plus(?:es)?\b|\bplus(?:es)?:?$|extra credit|helpful|merit(?:orious)?\b"
+            r"|(?:even )?better if|stand out|great to have|optional|would be (?:nice|great)|impressed if|we(?:'|’)?d? (?:want|love)$|qualifications we want|\balso ha(?:s|ve)\b|von vorteil|meriterande"
         ),
     ),
+    ("must", rx(r"^(?:minimum|basic|key|core|job|role)? ?(?:requirements|qualifications)\b")),
     (
         "other",
         rx(
@@ -47,7 +49,13 @@ HEADINGS = [
 ]
 NICE_SENTENCE = rx(
     r"\b(?:is|are|as|be|considered)? ?an? (?:strong |big |huge |real |definite |distinct )?(?:plus|bonus|advantage|asset)\b|nice[- ]to[- ]have|good[- ]to[- ]have"
-    r"|\bpreferred\b|\bpreferably\b|\bdesirable\b|\bbonus(?: points)?\b|\bideally\b|\badvantageous\b|von vorteil|meriterande"
+    r"|\bpreferred\b|\bpreferably\b|\bdesirable\b|\bbonus(?: points)?\b|\bideally\b|\badvantageous\b|von vorteil|meriterande|\bgärna\b"
+)
+# "Skills & experience" is a heading, "Startup experience" is an item in a list.
+SKILL_WORD = rx(r"skills|experience|expertise")
+SKILL_HEADING = rx(
+    r"(?:your|the|and|&|/|,|required|essential|relevant|technical|soft|hard|key|core|main|professional|work|personal|education|knowledge|qualifications|requirements"
+    r"|necessary|mandatory|minimum|basic|skills|experiences?|expertise|competenc(?:e|ies)|abilities|background|\s)+"
 )
 BULLET = re.compile(r"^[\s•·▪●◦*–—-]+")
 
@@ -66,6 +74,21 @@ def heading_of(line: str) -> str | None:
         return kind
     # "Experience with Spark" and "Databricks is a plus" are items in a list, not its heading.
     if find_skills(text) or (kind == "nice" and re.search(r"\b(is|are|would be) (an?|considered)\b", text, re.I)):
+        return None
+    if (
+        kind == "nice"
+        and len(text.split()) > 2
+        and re.search(r"\b(preferred|desired|desirable|plus|bonus)$", text, re.I)
+    ):
+        return None
+    if (
+        kind == "must"
+        and SKILL_WORD.search(text)
+        and not (
+            SKILL_HEADING.fullmatch(text)
+            or re.search(r"\b(you|we|your|must|required|essential|mandatory)\b", text, re.I)
+        )
+    ):
         return None
     if kind == "must" and re.search(r"\d|\b(with|in|of|using)\b", text):
         return None
@@ -89,25 +112,27 @@ def split_skills(description: str) -> tuple[list[str], list[str]]:
 
 
 NUMBER = {w: i for i, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+SWEDISH = {w: i for i, w in enumerate("två tre fyra fem sex sju åtta nio tio".split(), 2)}
+COUNT = {"zero": 0, **NUMBER, **SWEDISH}
+COUNTS = "|".join(COUNT)
 YEARS = rx(
-    r"(?<![\d.,$€£-])(\d{1,2}|"
-    + "|".join(NUMBER)
-    + r")\s*(?:\(\d{1,2}\)\s*)?\+?\s*(?:(?:-|–|—|to)\s*\d{1,2}\s*\+?)?\s*"
+    rf"(?<![\d.,$€£-])\b(\d{{1,2}}|{COUNTS})\s*(?:\(\d{{1,2}}\)\s*)?\+?\s*(?:(?:-|–|—|to|till)\s*(?:\d{{1,2}}|{COUNTS})\s*\+?)?\s*"
     r"(?:or more |plus )?(?:years?|yrs?|jahre?|års?)\b"
 )
 EXPERIENCE = rx(
     r"experien|expertise|erfahrung|erfarenhet|background|track record|\bexp\b|\bas an? [\w ]{0,30}(?:engineer|architect|developer|lead)|working (?:with|in|as)"
     r"|\bin (?:data|software|an? )|hands[- ]on|building|designing|professional"
 )
+DEGREE = rx(r"\bmaster|\bbachelor|\bph\.?d|\bdegree\b|\b[bm]\.?sc?\b")
 NOT_YOURS = rx(
     r"years? of age|years? old|over the (?:last|past|next)|(?:last|past|next|first|every|for (?:over|more than|nearly|almost)) (?:\w+ )?\d|founded|since \d{4}"
     r"|\bour (?:\d|company|team|clients)|\bwe(?:'|’)?(?:ve| have| bring| are)\b|vesting|warranty|contract|anniversar|sabbatical|after \d|parental|per year"
-    r"|\bthe company\b|combined"
+    r"|\bthe company\b|combined|in a row|best (?:place|workplace|compan)"
 )
 
 
 def years_needed(description: str) -> tuple[int | None, str]:
-    """The highest minimum asked for. Within one sentence the lowest, because "5 with a master's, 8 without" is a choice."""
+    """The highest minimum asked for, except that "5 with a master's, 8 without" is a choice, so there the lowest counts."""
     best, why = None, ""
     section = "other"
     for line in description.splitlines():
@@ -115,10 +140,13 @@ def years_needed(description: str) -> tuple[int | None, str]:
         for sentence in sentences(line):
             if section == "nice" or NICE_SENTENCE.search(sentence) or NOT_YOURS.search(sentence):
                 continue
-            found = [int(NUMBER.get(m[1].lower(), 0) or m[1]) for m in YEARS.finditer(sentence)]
+            found = [COUNT[m[1].lower()] if m[1].lower() in COUNT else int(m[1]) for m in YEARS.finditer(sentence)]
             found = [n for n in found if 0 < n <= 20]
-            if found and (EXPERIENCE.search(sentence) or section == "must") and min(found) > (best or 0):
-                best, why = min(found), shorten(sentence, 160)
+            if not found or not (EXPERIENCE.search(sentence) or section == "must"):
+                continue
+            asked = min(found) if DEGREE.search(sentence) else max(found)
+            if asked > (best or 0):
+                best, why = asked, shorten(sentence, 160)
     return best, why
 
 
@@ -142,6 +170,8 @@ VISA_OTHER = rx(
     r"|sponsored (?:health|medical|benefit|training|events?|401|pension|plan|cert|learning)|(?:company|employer)[- ]sponsored|(?:will you|do you|would you)[^.\n]{0,40}requir"
     r"|sponsorship (?:deals|sales)"
 )
+# Export rules speak of sponsoring a licence, which says nothing about a visa.
+EXPORT = rx(r"sponsor\w* (?:for|of) an? export licen[cs]e")
 MOVE_HINT = rx(r"\brelocat\w*")
 MOVE_NO = rx(rf"{NO}[^.;\n]{{0,90}}\brelocat|\brelocat\w*[^.;\n]{{0,60}}(?:{NO}|:\s*no\b)")
 MOVE_YES = rx(
@@ -156,7 +186,7 @@ MOVE_OTHER = rx(
 def offer(description: str, hint, no, yes, other) -> tuple[str, str]:
     """Whether help is offered, with the sentence. When a posting says both, "not offered" wins, to be safe."""
     found = (UNSTATED, "")
-    for sentence in sentences(description):
+    for sentence in sentences(EXPORT.sub("", description)):
         if not hint.search(sentence):
             continue
         if no.search(sentence) and not re.search(r"\bnot only\b", sentence, re.I):
@@ -268,7 +298,7 @@ CURRENCY = {
 SIGN = r"(US\$|CA\$|C\$|A\$|S\$|[$€£₹]|\b(?:USD|EUR|GBP|INR|AED|CAD|AUD|SGD|PLN|SEK|CHF)\b)"
 AMOUNT = r"(\d{1,3}(?:[,. ]\d{3})+|\d{4,7}|\d{2,3}(?:\.\d)?(?=\s?k))(?:\.\d\d)?\s?(k?)"
 PAY = rx(
-    rf"{SIGN}\s?{AMOUNT}\s*(?:{SIGN})?\s*(?:per year|annually|/ ?year)?\s*(?:-|–|—|to|and)\s*(?:{SIGN})?\s?{AMOUNT}\s?(USD|EUR|GBP|INR|AED|CAD|AUD|SGD|PLN|SEK|CHF)?\b"
+    rf"{SIGN}\s?{AMOUNT}\s*(?:{SIGN})?\s*(?:per year|annually|/ ?year)?\s*(?:-|–|—|to|and)\s*(?:{SIGN})?\s?{AMOUNT}(?:\s?\(?(USD|EUR|GBP|INR|AED|CAD|AUD|SGD|PLN|SEK|CHF)\b\)?)?(?!\d)"
 )
 PAY_WORDS = rx(
     r"salar|compensation|\bpay\b|base|range|\bote\b|remuneration|package|annual|gross|per (?:year|month|hour)|gehalt|\blön\b"
@@ -296,7 +326,8 @@ def read_pay(description: str) -> Pay | None:
         for m in PAY.finditer(sentence):
             first, a, ka, _, second, b, kb, code = m.groups()
             near = sentence[max(0, m.start() - 120) : m.end() + 80]
-            if not PAY_WORDS.search(near) or NOT_PAY.search(near):
+            alone = m.group() == sentence.strip(" .*•")
+            if not (alone or PAY_WORDS.search(near)) or NOT_PAY.search(near):
                 continue
             low, high = amount(a, ka or kb), amount(b, kb or ka)
             currency = (code or CURRENCY.get(first.upper(), first.upper())).upper()

@@ -26,7 +26,7 @@ HINTS = {
     "relocation": re.compile(r"\brelocat", re.I),
     "hours": re.compile(r"time ?zone|overlap|working hours|core hours", re.I),
     "pay": re.compile(r"[$€£₹] ?\d[\d,.]{2,}|\b(USD|EUR|GBP|INR|AED) ?\d|\d ?(USD|EUR|GBP|INR|AED)\b", re.I),
-    "languages": re.compile(r"\b(fluen|proficien|native)\w*|\b(german|french|dutch|spanish|arabic)\b", re.I),
+    "languages": re.compile(r"\b(fluen|proficien|native)\w*|\b(german|french|dutch|spanish|arabic|swedish|polish|mandarin)\b", re.I),
 }
 
 

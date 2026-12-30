@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from app.matching.facts import Hours, Pay, read_facts, read_hours, read_pay, split_skills, years_needed
+from app.matching.facts import Hours, Pay, heading_of, read_facts, read_hours, read_pay, split_skills, years_needed
 
 POSTING = """About us
 We are a Series B company that uses Python.
@@ -144,3 +144,52 @@ def test_odd_text_is_read_quickly():
         read_pay(text)
         read_hours(text)
     assert time.monotonic() - began < 3
+
+
+@pytest.mark.parametrize(
+    ("text", "years"),
+    [
+        ("12+ years of experience in data platforms, with at least 6 years focused on architecture", 12),
+        ("3+ years of experience as a data engineer and 8+ years of any software engineering experience", 8),
+        ("One to two years of professional experience in data engineering", 1),
+        ("Omkring 3 till 5 års erfarenhet inom data engineering", 3),
+        ("Minst fem års erfarenhet inom datarelaterade roller", 5),
+        ("Minst 5 års erfarenhet krävs\nVi ser gärna att du har 6–7 års erfarenhet", 5),
+        ("Requirements\n3+ years in data platforms\nBest Place to Work 7 years in a row", 3),
+        ("Requirements\nBS or equivalent plus 8 years experience\nMS or equivalent plus 3 years experience", 8),
+    ],
+)
+def test_years_in_real_wording(text, years):
+    assert read_facts(text).years == years
+
+
+def test_an_export_licence_is_not_a_visa():
+    text = "The offer depends on your authorization to receive technology without sponsorship for an export license."
+    assert read_facts(text).visa == "unstated"
+    assert read_facts(text + " Visa sponsorship is not available.").visa == "not_offered"
+
+
+@pytest.mark.parametrize(
+    ("line", "kind"),
+    [
+        ("Startup experience", None),
+        ("OLAP / high-throughput systems experience at scale", None),
+        ("Previous consulting or client-facing experience", None),
+        ("Experience in regulated environments preferred", None),
+        ("Technical Skills & Experience", "must"),
+        ("Minimum requirements for the role:", "must"),
+        ("Helpful Experience", "nice"),
+        ("Meritorious Skills", "nice"),
+        ("We’d be impressed if you have", "nice"),
+        ("Qualifications We Want (also, skills you’ll learn)", "nice"),
+        ("An ideal candidate also has:", "nice"),
+        ("Annual base salary range (excluding equity and bonus)", "other"),
+    ],
+)
+def test_headings_seen_in_real_postings(line, kind):
+    assert heading_of(line) == kind
+
+
+def test_a_pay_range_on_its_own_line():
+    assert read_pay("Annual range\n$153,000—$376,000 USD") == Pay(153000, 376000, "USD", "year")
+    assert read_pay("$160,000 - $190,000 (CAD)") == Pay(160000, 190000, "CAD", "year")
