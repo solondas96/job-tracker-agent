@@ -170,7 +170,7 @@ VISA_NO = rx(
     rf"{NO}[^.;\n]{{0,90}}{SPONSOR}|{SPONSOR}[^.;\n]{{0,60}}(?:{NO}|:\s*no\b)|(?:must|need to|required to)[^.;\n]{{0,60}}(?:valid|existing|own|current) (?:work )?(?:visa|permit)"
 )
 VISA_YES = rx(
-    rf"{SPONSOR_YES}[^.;\n]{{0,50}}\b{HELP}|\b(?:offer|provid|support|assist|help|cover|arrang|handl|will|can|do|happy to|able to|open to)\w*\b[^.;\n]{{0,40}}{SPONSOR_YES}"
+    rf"{SPONSOR_YES}[^.;\n]{{0,50}}\b{HELP}|\b(?:offer|provid|support|assist|help|cover|arrang|handl|will|can|do|happy to|able to|open to)\w*\b[^.;\n]{{0,40}}{SPONSOR_YES}|\bwe (?:do |can |will )?sponsor (?:\w+ )?visas?\b"
     rf"|^\W*(?:visa|work permit)[\w &,/+-]{{0,40}}(?:sponsorship|support|assistance|help)\W*$|{SPONSOR_YES}[^.;\n]{{0,25}}:\s*yes"
 )
 # Working on visas, or a payment card, is not an offer.
@@ -199,6 +199,9 @@ def offer(description: str, hint, no, yes, other) -> tuple[str, str]:
         if not hint.search(sentence):
             continue
         if no.search(sentence) and not re.search(r"\bnot only\b", sentence, re.I):
+            # "Not for every role" is neither a yes nor a no.
+            if re.search(r"\b(?:every|all) (?:\w+ )?(?:roles?|positions?|candidates?|jobs?)\b", sentence, re.I):
+                continue
             return NOT_OFFERED, shorten(sentence, 220)
         if found[0] == UNSTATED and yes.search(sentence) and not other.search(sentence):
             found = OFFERED, shorten(sentence, 220)
@@ -213,10 +216,10 @@ ZONES = {
     "Asia/Riyadh": r"Saudi Arabian?|AST",
     "Asia/Singapore": r"SGT|Singapore",
     "Australia/Sydney": r"AEST|AEDT|Sydney",
-    "America/New_York": r"EST|EDT|ET|Eastern",
-    "America/Chicago": r"CST|CDT|CT|Central(?! European)",
+    "America/New_York": r"EST|EDT|ET|Eastern(?! Europe)",
+    "America/Chicago": r"CST|CDT|CT|Central(?! Europe)",
     "America/Denver": r"MST|MDT|MT|Mountain",
-    "America/Los_Angeles": r"PST|PDT|PT|Pacific",
+    "America/Los_Angeles": r"PST|PDT|PT|(?<!Asia )(?<!Asia-)Pacific",
     "UTC": r"UTC(?! ?[+-]?\d)",
 }
 ZONE_WORDS = {name: re.compile(rf"\b(?:{words})\b") for name, words in ZONES.items()}
@@ -282,7 +285,7 @@ MENTIONS = {
         r"\bbachelor|\bmaster(?:(?:'|’)s|s(?:'|’)?) (?:degree|or|in|/)|\bmaster(?:(?:'|’)?s)? degree\b|\b(?:university|college|computer science|technical|relevant|advanced) degree\b|\bdegree in\b|\bb\.?(?:sc|tech)\b|\bb\.e\."
     ),
     "equity": rx(
-        r"\bstock options?\b|\brsus?\b|\besop\b|\bequity (?:package|grant|options?|compensation|stake|participation|plan|program)|\b(?:and|\+|plus|&|,|meaningful|competitive|generous) equity\b"
+        r"\bstock options?\b|\brsus?\b|\besop\b|\bequity (?:package|grant|options?|compensation|stake|participation|plan|program)|\b(?:and|\+|plus|&|,|meaningful|competitive|generous) equity\b(?!,? (?:and |& )?(?:inclusion|belonging))"
     ),
     "paid_leave": rx(
         r"paid (?:time off|leave|vacation|holidays?|days off)|\bpto\b|\b\d\d\+? (?:\w+ )?days(?:(?:'|’))? (?:of )?(?:\w+ )?(?:leave|holidays?|vacation)|unlimited (?:pto|vacation|leave|holiday)"

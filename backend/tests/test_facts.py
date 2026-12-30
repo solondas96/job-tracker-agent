@@ -220,3 +220,25 @@ def test_a_degree_is_only_noted_when_named():
     assert "degree" not in read_facts("You will be a master of pipelines. B2B experience.").mentions
     for text in ("Bachelor’s degree in CS", "BSc or similar", "Master's in statistics", "A degree in computer science"):
         assert "degree" in read_facts(text).mentions
+
+
+def test_not_for_every_role_is_not_a_refusal():
+    assert (
+        read_facts(
+            "Visa sponsorship: We do sponsor visas! However, we aren't able to sponsor visas for every role."
+        ).visa
+        == "offered"
+    )
+    assert read_facts("We aren't able to sponsor visas for every role.").visa == "unstated"
+    assert read_facts("Unfortunately we cannot sponsor visas for any role.").visa == "not_offered"
+
+
+def test_diversity_and_equity_is_not_stock():
+    assert "equity" not in read_facts("Our commitment to diversity, equity and inclusion").mentions
+    assert "equity" not in read_facts("diversity, equity, inclusion and belonging").mentions
+    assert "equity" in read_facts("cash compensation, equity, and benefits").mentions
+
+
+def test_a_region_is_not_a_time_zone():
+    assert read_hours("Work across time zones with colleagues in the Americas and Asia Pacific") == Hours()
+    assert read_hours("Overlap with time zones in Eastern Europe") == Hours()
