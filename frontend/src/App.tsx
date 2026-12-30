@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 
 import { colorsOf } from './colors'
@@ -18,6 +18,9 @@ import { SourceHealth } from './pages/SourceHealth'
 import { Settings } from './pages/Settings'
 import { Today } from './pages/Today'
 import { Tracker } from './pages/Tracker'
+
+// The charts and the map are loaded only when they are opened.
+const Insights = lazy(() => import('./pages/Insights'))
 
 export function App() {
   const location = useLocation()
@@ -53,10 +56,10 @@ function Navigation({ data, current }: { data?: SiteData; current: string }) {
   const view = stored.use()
   const followed = Object.values(useTracker()).filter((e) => e.status !== 'rejected').length
   const fresh = data ? findJobs(newJobs(data), where, NO_FILTERS, view).length : 0
-  const link = (to: string, name: string, icon: IconName, count = 0) => {
+  const link = (to: string, name: string, icon: IconName, count = 0, className = '') => {
     const active = to === '/' ? current === '/' : current.startsWith(to)
     return (
-      <Link to={to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
+      <Link to={to} className={active ? `active ${className}` : className} aria-current={active ? 'page' : undefined}>
         <Icon name={icon} /><span>{name}</span>{count ? <span className="count">{count}</span> : null}
       </Link>
     )
@@ -67,8 +70,9 @@ function Navigation({ data, current }: { data?: SiteData; current: string }) {
       <nav aria-label="Main">
         {link('/', 'Today', 'today', fresh)}
         {link('/jobs', 'Browse', 'search')}
+        {link('/insights', 'Insights', 'insights')}
         {link('/tracker', 'Tracker', 'tracker', followed)}
-        {link('/sources', 'Sources', 'sources')}
+        {link('/sources', 'Sources', 'sources', 0, 'wide-only')}
         {link('/settings', 'Settings', 'settings')}
       </nav>
     </div>
@@ -81,6 +85,7 @@ function Screens({ data, location }: { data: SiteData; location: ReturnType<type
       <Route path="/" element={<Today data={data} />} />
       <Route path="/jobs" element={<AllJobs data={data} />} />
       <Route path="/jobs/:id" element={<JobPage data={data} id={location.pathname.split('/').pop()!} />} />
+      <Route path="/insights" element={<Suspense fallback={<Waiting />}><Insights data={data} /></Suspense>} />
       <Route path="/tracker" element={<Tracker data={data} />} />
       <Route path="/sources" element={<SourceHealth data={data} />} />
       <Route path="/settings" element={<Settings data={data} />} />

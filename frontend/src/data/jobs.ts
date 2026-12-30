@@ -36,6 +36,9 @@ export type Filters = {
   roles: string[]
   levels: string[]
   sources: string[]
+  countries: string[]
+  skills: string[]
+  companies: string[]
   search: string
   hasSalary: boolean
   minSalaryUsd: number
@@ -44,7 +47,7 @@ export type Filters = {
 }
 
 export const NO_FILTERS: Filters = {
-  labels: [], roles: [], levels: [], sources: [], search: '', hasSalary: false, minSalaryUsd: 0, futureToo: false, sort: 'best',
+  labels: [], roles: [], levels: [], sources: [], countries: [], skills: [], companies: [], search: '', hasSalary: false, minSalaryUsd: 0, futureToo: false, sort: 'best',
 }
 
 /** Worked out once for each job, because the list holds thousands and is searched on every key press. */
@@ -80,6 +83,9 @@ function filterJobs(jobs: Job[], where: Preferences, filters: Filters, view: Vie
         && (view.workplace === 'all' || job.workplace === view.workplace)
         && (view.employment === 'all' || job.employment === view.employment)
         && (!filters.sources.length || job.postings.some((p) => filters.sources.includes(p.source)))
+        && (!filters.countries.length || filters.countries.some((c) => (c === 'anywhere' ? job.scope === 'worldwide' : job.scope === 'restricted' && job.allowed_countries.includes(c))))
+        && filters.skills.every((s) => job.skills.includes(s))
+        && among(filters.companies, job.company)
         && (!filters.hasSalary || Boolean(job.salary_min || job.salary_max || job.salary_text))
         && (!filters.minSalaryUsd || (job.salary_usd_year ?? 0) >= filters.minSalaryUsd)
         && (!filters.futureToo || !where.future || canApply(labelFor(job, where.future)))

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { Icon } from '../components/Icon'
 import { JobResults } from '../components/JobResults'
 import { JobCard } from '../components/JobRow'
 import { Screen } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { Shelf } from '../components/Shelf'
 import { ViewBar } from '../components/ViewBar'
+import { tally, thisWeek } from '../data/insights'
 import { countJobs, EVERYTHING, findJobs, type Job, newJobs, NO_FILTERS, type SiteData } from '../data/jobs'
 import { preferences, view as stored } from '../data/storage'
 import { dateTime, todayInWords } from '../format'
@@ -15,6 +17,28 @@ import { dateTime, todayInWords } from '../format'
 function best(jobs: Job[]): Job[] {
   const seen = new Set<string>()
   return jobs.filter((job) => !seen.has(job.company) && seen.add(job.company)).slice(0, 10)
+}
+
+/** The market in one line, leading to the charts. */
+function Week({ data }: { data: SiteData }) {
+  const jobs = thisWeek(data)
+  if (!jobs.length) return null
+  const stated = jobs.filter((j) => j.workplace !== 'unstated')
+  const remote = stated.length ? Math.round((100 * stated.filter((j) => j.workplace === 'remote').length) / stated.length) : 0
+  const skills = tally(jobs, (j) => j.skills).slice(0, 3).map(([name]) => name)
+  return (
+    <section className="week">
+      <Icon name="insights" size={26} />
+      <div>
+        <h2><Link to="/insights" className="cover">This week in data engineering</Link></h2>
+        <p className="hint">
+          {jobs.length === 1 ? '1 job' : `${jobs.length.toLocaleString()} jobs`} posted worldwide. {remote}% of those that say are remote.
+          {skills.length ? ` Most asked for: ${skills.join(', ')}.` : ''}
+        </p>
+      </div>
+      <Icon name="right" size={18} />
+    </section>
+  )
 }
 
 export function Today({ data }: { data: SiteData }) {
@@ -39,6 +63,7 @@ export function Today({ data }: { data: SiteData }) {
       {top.length ? (
         <Shelf title="Best matches">{top.map((job) => <JobCard key={job.id} job={job} ids={top.map((j) => j.id)} />)}</Shelf>
       ) : null}
+      <Week data={data} />
       <div className="section-head">
         <h2>New jobs</h2>
         <Segmented label="Which new jobs" value={view} onChange={setView} options={[

@@ -247,8 +247,11 @@ test('a check that has stopped is announced, and a list that fails to load can b
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
 })
 
-test('a source that failed is named with the reason', async ({ page }) => {
-  await page.getByRole('link', { name: 'Sources', exact: true }).click()
+test('a source that failed is named with the reason', async ({ page }, info) => {
+  if (info.project.name === 'phone') {
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await page.getByRole('link', { name: 'Sources and daily checks' }).click()
+  } else await page.getByRole('link', { name: 'Sources', exact: true }).click()
   await expect(page.getByText('43 of 44 sources worked in the last check.')).toBeVisible()
   await expect(page.getByText('41 boards')).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'brokenco' })).toContainText('503')
@@ -262,6 +265,50 @@ test('moving country changes the labels', async ({ page }) => {
   await expect(row(page, 'Senior Data Architect', 'Contoso')).toContainText('Open to United Arab Emirates')
   await expect(row(page, 'Senior Data Engineer', 'Northwind')).toHaveCount(0)
 })
+
+test('charts narrow each other and lead to the same jobs', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('link', { name: 'This week in data engineering' }).click()
+  await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible()
+  const places = page.getByRole('region', { name: 'Where the jobs are' })
+  await places.getByRole('button', { name: /^India/ }).click()
+  await page.getByRole('region', { name: 'Remote, hybrid or on-site' }).getByRole('button', { name: /^Hybrid:/ }).click()
+  await expect(page.getByRole('link', { name: 'Show 1 job' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('link', { name: 'Show 1 job' }).click()
+  await expect(page.getByText('Senior Data Platform Engineer')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '1 job' })).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Hybrid' }).click()
+  await page.getByLabel('Search').fill('junior')
+  await expect(page.getByText('Junior Data Engineer')).toBeVisible() // every level, unlike the usual view
+  await page.getByRole('button', { name: 'Back to my view' }).click()
+  await expect(page.getByLabel('Level')).toHaveValue('senior')
+})
+
+test('charts can be read as tables and with the keyboard', async ({ page }) => {
+  await withHistory(page)
+  await page.goto('insights')
+  await page.getByRole('button', { name: 'Where the jobs are as a table' }).click()
+  await expect(page.getByRole('row', { name: /^India/ })).toBeVisible()
+  const time = page.getByRole('region', { name: 'Jobs over time' })
+  await expect(time.getByText('130 open on')).toBeVisible()
+  await time.getByRole('img').focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(time.getByText('110 open on')).toBeVisible()
+  await time.getByRole('button', { name: 'New each day' }).click()
+  await expect(time.getByText('30 new on')).toBeVisible()
+})
+
+/** The seed has only today, and a line needs earlier days. */
+async function withHistory(page: Page) {
+  await page.route('**/data/jobs.json', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    data.history = [['2026-12-27', 100, 0, 0], ['2026-12-28', 110, 14, 4], ['2026-12-29', 130, 30, 10]]
+      .map(([date, open, added, closed]) => ({ date, open, new: added, closed }))
+    await route.fulfill({ response, json: data })
+  })
+}
 
 test('screens look right', async ({ page }, info) => {
   const { jobs } = await (await page.request.get('data/jobs.json')).json()
@@ -290,7 +337,7 @@ test('screens look right', async ({ page }, info) => {
     await page.goto('')
     await openJob(page, 'Senior Data Engineer')
     await shoot(`job-${scheme}`)
-    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings']]) {
+    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await shoot(`${name}-${scheme}`)

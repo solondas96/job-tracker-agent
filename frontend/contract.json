@@ -72,6 +72,35 @@
         "title": "Country",
         "type": "object"
       },
+      "Day": {
+        "description": "One day in the history behind the charts.",
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "open",
+          "new",
+          "closed"
+        ],
+        "title": "Day",
+        "type": "object"
+      },
       "Feed": {
         "properties": {
           "source": {
@@ -505,6 +534,15 @@
               "$ref": "#/components/schemas/BoardGroup"
             },
             "title": "Boards",
+            "type": "array"
+          },
+          "history": {
+            "default": [],
+            "description": "Oldest first, one for each day with a check",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "title": "History",
             "type": "array"
           },
           "waiting": {

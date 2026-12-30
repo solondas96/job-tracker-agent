@@ -105,6 +105,15 @@ class Run(BaseModel):
     closed_jobs: int
 
 
+class Day(BaseModel):
+    """One day in the history behind the charts."""
+
+    date: str
+    open: int
+    new: int
+    closed: int
+
+
 class Country(BaseModel):
     code: str
     name: str
@@ -115,6 +124,7 @@ class SiteData(BaseModel):
     runs: list[Run] = Field(description="Newest first")
     feeds: list[Feed]
     boards: list[BoardGroup] = []
+    history: list[Day] = Field(default=[], description="Oldest first, one for each day with a check")
     waiting: list[str] | None = Field(
         default=None, description="Company boards the last run did not reach, which the next run reads"
     )

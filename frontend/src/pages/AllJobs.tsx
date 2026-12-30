@@ -8,14 +8,20 @@ import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import { ViewBar } from '../components/ViewBar'
 import { useCountryNames } from '../data/hooks'
-import { countJobs, EVERYTHING, type Filters, findJobs, type Label, NO_FILTERS, type SiteData, type Source, type View } from '../data/jobs'
+import { countJobs, EVERYTHING, type Filters, findJobs, type Label, NO_FILTERS, type SiteData, type Source, type View, type Workplace } from '../data/jobs'
 import { preferences, view as stored } from '../data/storage'
-import { HOSTS, labelText, LEVELS, ROLES, SOURCES } from '../format'
+import { HOSTS, labelText, LEVELS, ROLES, SOURCES, WORKPLACES } from '../format'
 
 const ALL_SOURCES = Object.keys(SOURCES) as Source[]
 const SITES = [
   { name: 'Company sites', values: ALL_SOURCES.filter((s) => HOSTS[s]) },
   ...ALL_SOURCES.filter((s) => !HOSTS[s]).map((s) => ({ name: SOURCES[s] as string, values: [s] })),
+]
+const CHIPS: [string, (value: string, nameOf: (code: string) => string) => string][] = [
+  ['workplace', (v) => WORKPLACES[v as Workplace] ?? v],
+  ['country', (v, nameOf) => (v === 'anywhere' ? 'Anywhere' : nameOf(v))],
+  ['skill', (v) => v],
+  ['company', (v) => v],
 ]
 const IN_SHEET = ['label', 'level', 'future', 'has_salary', 'min_salary']
 const ROLE_ORDER = Object.keys(ROLES) as (keyof typeof ROLES)[]
@@ -23,9 +29,12 @@ const ROLE_ORDER = Object.keys(ROLES) as (keyof typeof ROLES)[]
 /** Filters live in the address, so Back, reload and bookmarks all keep them. */
 export function AllJobs({ data }: { data: SiteData }) {
   const where = preferences.use()
-  const view = stored.use()
+  const remembered = stored.use()
   const [params, setParams] = useSearchParams()
-  const { home, future } = useCountryNames()
+  // Coming from a chart, the jobs must be the ones that were counted there.
+  const every = params.has('every')
+  const view: View = every ? { ...EVERYTHING, workplace: (params.get('workplace') as View['workplace']) ?? 'all' } : remembered
+  const { home, future, nameOf } = useCountryNames()
   const [search, setSearch] = useState(params.get('q') ?? '')
   const [filtering, setFiltering] = useState(false)
   const box = useRef<HTMLInputElement>(null)
@@ -82,6 +91,9 @@ export function AllJobs({ data }: { data: SiteData }) {
     roles: params.getAll('role'),
     levels: params.getAll('level'),
     sources: params.getAll('source'),
+    countries: params.getAll('country'),
+    skills: params.getAll('skill'),
+    companies: params.getAll('company'),
     search: applied,
     hasSalary: params.has('has_salary'),
     minSalaryUsd: Number(params.get('min_salary')) || 0,
@@ -92,9 +104,9 @@ export function AllJobs({ data }: { data: SiteData }) {
   const jobs = find()
   const count = jobs.length === 1 ? '1 job' : `${jobs.length.toLocaleString()} jobs`
   const roles = params.getAll('role')
-  const everything = findJobs(data.jobs, where, NO_FILTERS, view)
-  const inSheet = IN_SHEET.reduce((n, k) => n + params.getAll(k).length, 0) + (params.has('source') ? 1 : 0)
-  const filtered = inSheet > 0 || roles.length > 0 || applied !== ''
+  const everything = findJobs(data.jobs, where, every ? { ...filters, roles: [] } : NO_FILTERS, view)
+  const inSheet = IN_SHEET.reduce((n, k) => n + (every && k === 'label' ? 0 : params.getAll(k).length), 0) + (params.has('source') ? 1 : 0)
+  const filtered = inSheet > 0 || roles.length > 0 || applied !== '' || CHIPS.some(([key]) => params.has(key))
   const chosenSite = SITES.find((s) => s.values.includes(params.get('source') as Source))?.name ?? ''
   const clear = () => { setSearch(''); setParams({}) }
   const showAll = () => { clear(); stored.write(EVERYTHING) }
@@ -113,7 +125,14 @@ export function AllJobs({ data }: { data: SiteData }) {
         </button>
       </div>
 
-      <ViewBar silent={(change) => countJobs(data.jobs, where, filters, { ...view, ...change })} />
+      {every ? (
+        <div className="chips">
+          {CHIPS.flatMap(([key, name]) => params.getAll(key).map((value) => (
+            <button key={key + value} type="button" className="chip" aria-label={`Remove ${name(value, nameOf)}`} onClick={() => change((n) => n.delete(key, value))}>{name(value, nameOf)}<Icon name="close" size={14} /></button>
+          )))}
+          <p className="hint">{params.has('label') ? 'Showing jobs from every country and level, as in Insights.' : 'Showing every level, as in Insights.'} <button type="button" className="text" onClick={clear}>Back to my view</button></p>
+        </div>
+      ) : <ViewBar silent={(change) => countJobs(data.jobs, where, filters, { ...view, ...change })} />}
 
       <div className="categories" role="group" aria-label="Role">
         {ROLE_ORDER.map((role) => {
