@@ -157,12 +157,14 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     book = JobBook(j for j in old if j.postings)
     earlier = {f.feed: f for f in previous.feeds} if previous else {}
     busy = {p.feed for j in book.jobs for p in j.postings}
-    first_time = not (previous and previous.boards)
-    due = [f for f in feeds if first_time or is_due(f, busy, started)]
+    # Before every board has had its first turn, all of them are due.
+    waiting = None if previous is None or previous.waiting is None else set(previous.waiting)
+    due = [f for f in feeds if waiting is None or f.name in waiting or is_due(f, busy, started)]
     records: list[FeedRecord] = []
     checked: Counter[str] = Counter()
     failed: Counter[str] = Counter()
-    new_jobs = late = 0
+    new_jobs = 0
+    late: list[str] = []
 
     # Those with jobs go before the rest.
     order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode())))
@@ -178,7 +180,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
             try:
                 reading = running.pop(feed.name).result()
                 if reading is None:
-                    late += 1
+                    late.append(feed.name)
                     if before:
                         records.append(before)
                     continue
@@ -214,7 +216,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
             )
 
     if late:
-        log.info("%d boards were not reached this time", late)
+        log.info("%d boards were not reached this time: %s", len(late), dict(Counter(x.split(":")[0] for x in late)))
     jobs = book.open_jobs()
     boards = [
         BoardGroup(
@@ -237,6 +239,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
         runs=[run, *(previous.runs if previous else [])][:KEEP_RUNS],
         feeds=records,
         boards=boards,
+        waiting=late,
         countries=sorted(
             (Country(code=c.alpha_2, name=country_name(c.alpha_2)) for c in pycountry.countries), key=lambda c: c.name
         ),
