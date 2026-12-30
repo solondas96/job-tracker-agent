@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { colorsOf } from '../colors'
 import { Artwork } from '../components/Artwork'
 import { Icon } from '../components/Icon'
+import { KeyFacts, Skills } from '../components/JobFacts'
 import { CountryLabel, SourceLinks } from '../components/JobRow'
 import { Problem } from '../components/Problem'
 import { useCountryNames } from '../data/hooks'
@@ -69,20 +70,15 @@ export function JobPage({ data, id, close, previous, next }: Props) {
         ) : null}
       </header>
       <Tracking job={job} />
+      <KeyFacts job={job} rates={data.rates} />
       <section>
         <h2>Who can apply</h2>
         <CountryLabel job={job} />
         <blockquote>{job.evidence}</blockquote>
         {job.allowed_countries.length ? <Countries title="Open to" names={names(job.allowed_countries)} /> : null}
         {job.excluded_countries.length ? <Countries title="Not open to" names={names(job.excluded_countries)} /> : null}
-        {job.timezone_note ? <p><strong>Working hours:</strong> {job.timezone_note}</p> : null}
       </section>
-      {job.skills.length ? (
-        <section>
-          <h2>Tools named</h2>
-          <ul className="skills">{job.skills.map((s) => <li key={s}><Link to={`/jobs?q=${encodeURIComponent(s)}`}>{s}</Link></li>)}</ul>
-        </section>
-      ) : null}
+      <Skills job={job} />
       <p className="facts"><SourceLinks job={job} /></p>
     </article>
   )

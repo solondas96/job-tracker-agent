@@ -381,6 +381,16 @@ summary { cursor: pointer; color: var(--tint); min-height: 44px; padding: .6rem 
 .job-bar .round:last-child { margin-left: auto; }
 blockquote { margin-top: .7rem; padding: .75rem 1rem; border-radius: 14px; background: var(--fill); overflow-wrap: anywhere; }
 .sheet blockquote, .sheet .group { background: light-dark(#f2f2f7, #2c2c2e); }
+.key-facts { margin: 0; }
+.fact { flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem .8rem; }
+.fact dt { color: var(--quiet); }
+.fact dd { display: grid; margin: 0; text-align: right; }
+.fact dd strong { font-weight: 600; }
+.fact dd.offered strong { color: var(--good); }
+.fact dd.not_offered strong { color: var(--bad); }
+.fact dd.unstated, .fact dd.unstated strong { color: var(--quiet); font-weight: 400; }
+.fact dd.source { flex-basis: 100%; margin-top: .2rem; color: var(--quiet); font-size: .8125rem; text-align: left; overflow-wrap: anywhere; }
+.skills-title { margin: .9rem 0 .45rem; color: var(--quiet); font-size: .875rem; font-weight: 600; }
 .skills { display: flex; flex-wrap: wrap; gap: .5rem; }
 .skills a { display: block; padding: .35rem .85rem; border-radius: 99px; background: var(--fill-2); color: var(--ink); text-decoration: none; font-size: .9375rem; }
 .steps { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: .9rem; }

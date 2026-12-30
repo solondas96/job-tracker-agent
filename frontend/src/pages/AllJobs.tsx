@@ -23,7 +23,7 @@ const CHIPS: [string, (value: string, nameOf: (code: string) => string) => strin
   ['skill', (v) => v],
   ['company', (v) => v],
 ]
-const IN_SHEET = ['label', 'level', 'future', 'has_salary', 'min_salary']
+const IN_SHEET = ['label', 'level', 'future', 'has_salary', 'min_salary', 'max_years', 'visa', 'relocation']
 const ROLE_ORDER = Object.keys(ROLES) as (keyof typeof ROLES)[]
 
 /** Filters live in the address, so Back, reload and bookmarks all keep them. */
@@ -98,6 +98,9 @@ export function AllJobs({ data }: { data: SiteData }) {
     hasSalary: params.has('has_salary'),
     minSalaryUsd: Number(params.get('min_salary')) || 0,
     futureToo: params.has('future'),
+    maxYears: Number(params.get('max_years')) || 0,
+    visaHelp: params.has('visa'),
+    relocationHelp: params.has('relocation'),
     sort: params.get('sort') === 'newest' ? 'newest' : 'best',
   }
   const find = (change: Partial<View> = {}) => findJobs(data.jobs, where, filters, { ...view, ...change })
@@ -171,6 +174,19 @@ export function AllJobs({ data }: { data: SiteData }) {
                 {where.future ? <Check name={`Also ${future}`} checked={params.has('future')} onChange={(on) => setOne('future', on ? 'true' : '')} /> : null}
               </Group>
               <Group title="Level">{checkboxes('level', Object.entries(LEVELS))}</Group>
+              <Group title="Experience">
+                <label className="row">
+                  Asks for at most
+                  <select value={params.get('max_years') ?? ''} onChange={(e) => setOne('max_years', e.target.value)}>
+                    <option value="">Any</option>
+                    {[3, 5, 7, 10].map((n) => <option key={n} value={n}>{n} years, or not stated</option>)}
+                  </select>
+                </label>
+              </Group>
+              <Group title="Moving">
+                <Check name="Offers visa help" checked={params.has('visa')} onChange={(on) => setOne('visa', on ? 'true' : '')} />
+                <Check name="Offers relocation help" checked={params.has('relocation')} onChange={(on) => setOne('relocation', on ? 'true' : '')} />
+              </Group>
               <Group title="Salary">
                 <Check name="Shows a salary" checked={params.has('has_salary')} onChange={(on) => setOne('has_salary', on ? 'true' : '')} />
                 <label className="row">

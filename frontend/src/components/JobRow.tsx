@@ -100,7 +100,7 @@ export function JobRow({ job, ids }: { job: Job; ids: string[] }) {
           <p className="company"><strong>{job.company}</strong>{pay ? <span>{pay}</span> : null}</p>
           <CountryLabel job={job} />
           <p className="evidence">{job.evidence}</p>
-          <p className="facts"><span>{ROLES[job.role]}</span><span>{LEVELS[job.level]}</span><SourceLinks job={job} /></p>
+          <p className="facts"><span>{ROLES[job.role]}</span><span>{LEVELS[job.level]}</span>{job.years ? <span>{job.years}+ years</span> : null}{job.visa === 'offered' ? <span>Visa help offered</span> : null}<SourceLinks job={job} /></p>
         </div>
         <div className="job-actions"><SaveButton job={job} /><ApplyButton job={job} /></div>
       </div>

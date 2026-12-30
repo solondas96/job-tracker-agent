@@ -3,22 +3,24 @@
 import hashlib
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import asdict
 from datetime import datetime
 
 from app.collector.sources.base import Feed, RawPosting
 from app.matching.eligibility import Eligibility, decide, decide_office
-from app.matching.ranking import salary_usd_year, score
+from app.matching.facts import read_facts, read_hours, read_pay
+from app.matching.ranking import score
 from app.matching.roles import match_role
 from app.matching.skills import find_skills
 from app.matching.text import normalise_company, normalise_title
 from app.matching.workplace import REMOTE, UNSTATED, decide_employment, decide_workplace
-from app.site_data import Job, Posting
+from app.site_data import Hours, Job, Posting
 
 # When sites disagree, the employer's own page wins, then boards in this order.
 PRIORITY = {"himalayas": 2, "platsbanken": 2, "jobicy": 1, "arbeitnow": 1}
 EMPLOYER = 3
 KIND = ("workplace", "employment")
-LIMITS = ("scope", "allowed_countries", "excluded_countries", "evidence", "timezone_note", "location_text")
+LIMITS = ("scope", "allowed_countries", "excluded_countries", "evidence", "timezone_note", "hours", "location_text")
 OWN = ("id", "first_seen_at", "postings")
 
 
@@ -141,9 +143,7 @@ def kind_of_job(raw: RawPosting, workplace: str) -> dict[str, str]:
 def details(feed: Feed, raw: RawPosting, workplace: str) -> dict:
     match = match_role(raw.title)
     assert match is not None
-    has_range = bool(raw.salary_min or raw.salary_max)
-    currency = (raw.salary_currency or "").upper()[:3] or None if has_range else None
-    period = (raw.salary_period or "year").lower() if has_range else None
+    low, high, currency, period = pay_of(raw)
     return {
         "title": raw.title.strip(),
         "company": raw.company.strip(),
@@ -152,21 +152,37 @@ def details(feed: Feed, raw: RawPosting, workplace: str) -> dict:
         "level": match.level,
         **kind_of_job(raw, workplace),
         "skills": find_skills(f"{raw.title}\n{raw.description}"),
+        **asdict(read_facts(raw.description)),
         "posted_at": raw.posted_at,
-        "salary_min": raw.salary_min,
-        "salary_max": raw.salary_max,
+        "salary_min": low,
+        "salary_max": high,
         "salary_currency": currency,
         "salary_period": period,
         "salary_text": raw.salary_text,
-        "salary_usd_year": salary_usd_year(raw.salary_min, raw.salary_max, currency, period),
+        "salary_usd_year": None,  # worked out for every job at the end, with today's exchange rates
         "score": score(
             role=match.role,
             level=match.level,
             workplace=workplace,
-            has_salary=has_range or bool(raw.salary_text),
+            has_salary=bool(low or high or raw.salary_text),
             from_employer=feed.from_employer,
         ),
     }
+
+
+def pay_of(raw: RawPosting) -> tuple[int | None, int | None, str | None, str | None]:
+    """The site's own salary fields, or else a range written in the text."""
+    if raw.salary_min or raw.salary_max:
+        currency = (raw.salary_currency or "").upper()[:3] or None
+        return raw.salary_min, raw.salary_max, currency, (raw.salary_period or "year").lower()
+    if not raw.salary_text and (found := read_pay(raw.description)):
+        return found.low, found.high, found.currency, found.period
+    return None, None, None, None
+
+
+def hours_of(note: str) -> Hours | None:
+    found = read_hours(note)
+    return Hours(**asdict(found)) if found.zone else None
 
 
 def limits(eligibility: Eligibility, raw: RawPosting) -> dict:
@@ -176,5 +192,6 @@ def limits(eligibility: Eligibility, raw: RawPosting) -> dict:
         "excluded_countries": sorted(eligibility.excluded),
         "evidence": eligibility.evidence,
         "timezone_note": eligibility.timezone_note,
+        "hours": hours_of(eligibility.timezone_note),
         "location_text": "; ".join(dict.fromkeys(x for x in raw.locations if x))[:500],
     }

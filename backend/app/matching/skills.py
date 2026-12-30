@@ -1,4 +1,4 @@
-"""Tools named in a posting, so jobs can be searched by tool without republishing the employer's text."""
+"""Skills named in a posting: tools and ways of working, so jobs can be searched by tool without republishing the employer's text."""
 
 import re
 
@@ -41,6 +41,32 @@ SKILLS = {
     "RAG": r"rag|retrieval[- ]augmented generation",
     "Vector databases": r"vector (?:databases?|stores?|db)",
     "MLOps": r"ml ?ops",
+    "AI agents": r"ai agents?|agentic(?: ai| workflows?| systems?)?|langgraph|langchain",
+    "Data modelling": r"data model(?:l?ing|s)?|dimensional model(?:l?ing|s)?|star schemas?|kimball|datenmodellierung|datamodellering",
+    "Data governance": r"data (?:governance|lineage|catalog(?:ue|ing)?)|unity catalog|purview|collibra",
+    "Data quality": r"data (?:quality|observability|contracts?)|great expectations|monte carlo|soda",
+    "Lakehouse": r"lake ?house|medallion",
+    "Data vault": r"data vault",
+    "Data mesh": r"data mesh",
+    "ETL": r"e[tl]{2}s?|reverse etl|etl/elt",
+    "Streaming": r"(?:real[- ]?time|streaming) (?:data|pipelines?|processing|analytics|ingestion|systems?|platforms?|architectures?)|(?:data|event) streaming|stream[- ]processing|spark streaming|structured streaming",
+    "CI/CD": r"ci ?[/&-] ?cd|continuous (?:integration|delivery|deployment)|jenkins|github actions",
+    "Git": r"git(?:hub|lab)?",
+    "Linux": r"linux",
+    "NoSQL": r"nosql|cassandra|dynamodb",
+    "MySQL": r"mysql",
+    "SQL Server": r"(?:ms |microsoft )?sql server|ssis|t-sql",
+    "Oracle": r"oracle|pl/sql",
+    "Hive": r"hive",
+    "AWS Glue": r"(?:aws )?glue",
+    "Athena": r"athena",
+    "EMR": r"emr",
+    "Kinesis": r"kinesis",
+    "Azure Data Factory": r"(?:azure )?data factory|adf",
+    "Dataflow": r"(?:google )?dataflow",
+    "Pub/Sub": r"pub ?/ ?sub",
+    "Prefect": r"prefect",
+    "MLflow": r"mlflow",
 }
 PATTERNS = {name: re.compile(rf"(?<![\w-])(?:{pattern})(?!\w)", re.I) for name, pattern in SKILLS.items()}
 
