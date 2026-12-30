@@ -110,6 +110,10 @@ main { margin-left: var(--side); padding: 2.4rem var(--gutter) 7rem; transition:
 }
 .bar.shown { opacity: 1; }
 .title { display: flex; align-items: end; justify-content: space-between; margin-bottom: .5rem; }
+.look { position: relative; flex: none; width: 60px; height: 34px; margin-left: 1rem; padding: 2px; border-radius: 99px; background: var(--fill-2); }
+.look::after { content: ''; position: absolute; inset: -5px; }
+.look span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--thumb); color: light-dark(#8a4b00, #ffffff); box-shadow: 0 1px 4px rgb(0 0 0 / .16); transition: translate .4s var(--glide); }
+.look[aria-checked='true'] span { translate: 26px 0; }
 .eyebrow { color: var(--quiet); font-weight: 620; font-size: .875rem; margin-bottom: .1rem; }
 .screen > h2, .settings h2 { margin: 2rem 0 .7rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.1rem; margin: 2.1rem 0 .4rem; }
