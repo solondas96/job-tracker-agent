@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   click:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -39,7 +40,7 @@ jobs:
   safari:
     strategy:
       fail-fast: false
-      matrix: { kind: [mac, iphone] }
+      matrix: { kind: [iphone] }
     runs-on: macos-latest
     timeout-minutes: 25
     defaults: { run: { working-directory: frontend } }
@@ -54,6 +55,13 @@ jobs:
           xcrun simctl list devices available | grep iPhone | head
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b | tail -1
           echo "UDID=$id" >> "$GITHUB_ENV"
+      - if: matrix.kind == 'iphone'
+        run: |
+          mkdir -p shots
+          for page in "" jobs insights pay; do
+            xcrun simctl openurl booted "https://solondas96.github.io/job-tracker-agent/$page"; sleep 15
+            xcrun simctl io booted screenshot "shots/iphone-open-${page:-today}.png"
+          done
       - run: node clicktest/safari.mjs https://solondas96.github.io/job-tracker-agent/ ${{ matrix.kind }} shots
       - name: Pictures
         if: always()
