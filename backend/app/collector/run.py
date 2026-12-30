@@ -9,9 +9,11 @@ import os
 import random
 import statistics
 import sys
+import time
 from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,8 +40,11 @@ log = logging.getLogger("collector")
 ACCEPT_DROP_AFTER = 3
 KEEP_RUNS = 30
 KEEP_DAYS = 730
-WORKERS = 24
+# For each kind of site, so that a slow one does not hold up the others.
+WORKERS = 6
 MANY_FAILED = 0.1
+# Seconds for boards found automatically. Any not reached keep their jobs and are read on another day.
+READ_FOR = 25 * 60
 SEARCH_COUNTRIES = ["IN", "AE"]
 
 
@@ -97,6 +102,10 @@ def read(feed: Feed, client: httpx.Client | None, now: datetime) -> Reading:
     )
 
 
+def read_in_time(feed: Feed, client: httpx.Client | None, now: datetime, stop_at: float) -> Reading | None:
+    return None if feed.found and time.monotonic() > stop_at else read(feed, client, now)
+
+
 def apply(book: JobBook, feed: Feed, reading: Reading, history: list, client: httpx.Client | None) -> tuple[int, str]:
     """Returns how many jobs are new, and a warning."""
     warning = looks_wrong(history, reading.fetched)
@@ -129,19 +138,25 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     records: list[FeedRecord] = []
     checked: Counter[str] = Counter()
     failed: Counter[str] = Counter()
-    new_jobs = 0
+    new_jobs = late = 0
 
-    # Sites are asked in turn, see http.take_turn, so many workers do not mean many requests to one site.
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        # Boards found automatically start in mixed order, so one slow site cannot hold every worker.
-        order = sorted(due, key=lambda f: crc32(f.name.encode()) if f.found else -1)
-        running = {f.name: pool.submit(read, f, client, started) for f in order}
+    # Those with jobs go before the rest.
+    order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode())))
+    stop_at = time.monotonic() + READ_FOR
+    with ExitStack() as stack:
+        pools = {s: stack.enter_context(ThreadPoolExecutor(WORKERS)) for s in {f.source for f in due}}
+        running = {f.name: pools[f.source].submit(read_in_time, f, client, started, stop_at) for f in order}
         for feed in due:
             before = earlier.get(feed.name)
             history = [(before.status, before.fetched), *before.history][:10] if before else []
             fetched = matched = 0
             try:
                 reading = running.pop(feed.name).result()
+                if reading is None:
+                    late += 1
+                    if before:
+                        records.append(before)
+                    continue
                 fetched, matched = reading.fetched, len(reading.jobs)
                 new, error = apply(book, feed, reading, history, client)
                 status = "suspicious" if error else "ok"
@@ -173,6 +188,8 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
                 )
             )
 
+    if late:
+        log.info("%d boards were not reached in time", late)
     jobs = book.open_jobs()
     boards = [
         BoardGroup(

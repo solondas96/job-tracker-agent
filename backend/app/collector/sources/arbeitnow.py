@@ -20,7 +20,7 @@ class Arbeitnow:
     def fetch(self, client: httpx.Client) -> list[RawPosting]:
         found: dict[str, RawPosting] = {}
         for page in range(1, MAX_PAGES + 1):
-            data = get_json(client, URL, params={"page": page})
+            data = get_json(client, URL, params={"page": page}, attempts=5)
             if not isinstance(data, dict) or not isinstance(data.get("data"), list):
                 raise FeedError("The response format changed: no data list")
             if not data["data"]:

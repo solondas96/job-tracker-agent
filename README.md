@@ -89,7 +89,7 @@ installed app keeps its own notes, so download a backup in the browser first and
 | Source | What it covers | How often |
 | --- | --- | --- |
 | About 160 chosen companies | Their own career pages, listed in `backend/app/companies.yaml` | Daily |
-| BOARDS other company job boards | Every company page found on Greenhouse, Ashby, SmartRecruiters, Workable and Recruitee, listed in `backend/app/boards.txt` | Daily while they have data jobs, otherwise weekly |
+| About 10,400 other company job boards | Every company page found on Greenhouse, Ashby, SmartRecruiters, Workable and Recruitee, listed in `backend/app/boards.txt` | Daily while they have data jobs, otherwise weekly |
 | Himalayas and Jobicy | Remote jobs worldwide | Daily |
 | Arbeitnow | Jobs in Europe, mostly Germany | Daily |
 | Platsbanken | Sweden's public job service | Daily |

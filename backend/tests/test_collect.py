@@ -290,3 +290,12 @@ def test_history_has_one_entry_a_day_and_starts_without_a_jump():
     second.history[0].date = "2026-01-01"
     third = run(second, FakeFeed("himalayas", [raw("1"), raw("2", company="Other"), raw("3", company="Third")]))
     assert [(d.open, d.new) for d in third.history] == [(2, 1), (3, 1)]
+
+
+def test_boards_not_reached_in_time_keep_their_jobs(monkeypatch):
+    feeds = FakeFeed("jobicy", [raw("9", company="Other")]), FakeFeed("workable:x", [raw()], employer=True, found=True)
+    first = run(None, *feeds)
+    monkeypatch.setattr("app.collector.run.READ_FOR", -1)
+    second = run(first, *feeds)
+    assert len(second.jobs) == 2 and second.runs[0].closed_jobs == 0 and second.runs[0].status == "ok"
+    assert (second.boards[0].checked, second.boards[0].with_jobs) == (0, 1)
