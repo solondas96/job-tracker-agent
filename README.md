@@ -17,6 +17,9 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
 | **Sources** | How many job boards and company sites were read in the last check, how many have data jobs, and why any failed. |
 | **Settings** | The country you work from, the one you plan to move to, your CV and skills, light or dark, and your backup. |
 
+The switch at the top right of every screen changes between light and dark, and your choice is remembered. Until you use
+it, the app follows your device. **Automatic** in Settings returns to that.
+
 ### Choosing what you see
 
 The row of buttons on Today and Browse narrows every list, and your choice is remembered.

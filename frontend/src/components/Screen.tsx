@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { LookSwitch } from './LookSwitch'
+
 /** A large title that shrinks into a glass bar once it scrolls away. */
-export function Screen({ title, eyebrow, trailing, children }: { title: string; eyebrow?: string; trailing?: ReactNode; children: ReactNode }) {
+export function Screen({ title, eyebrow, children }: { title: string; eyebrow?: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const [away, setAway] = useState(false)
   useEffect(() => {
@@ -17,7 +19,7 @@ export function Screen({ title, eyebrow, trailing, children }: { title: string; 
           {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
           <h1 ref={heading}>{title}</h1>
         </div>
-        {trailing}
+        <LookSwitch />
       </header>
       {children}
     </div>

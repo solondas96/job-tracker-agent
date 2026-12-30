@@ -338,6 +338,29 @@ async function withHistory(page: Page) {
   })
 }
 
+test('one press switches between light and dark, and the choice is kept', async ({ page }) => {
+  const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+  const stored = () => page.evaluate(() => localStorage.getItem('job-tracker-appearance'))
+  await page.emulateMedia({ colorScheme: 'light' })
+  const dark = page.getByRole('switch', { name: 'Dark mode' })
+  await expect(dark).not.toBeChecked()
+  await dark.click()
+  await expect(dark).toBeChecked()
+  expect(await paper()).toBe('rgb(0, 0, 0)')
+  await expect(page.locator('meta[name=theme-color]').first()).toHaveAttribute('content', '#000000')
+  await page.goto('jobs')
+  await expect(dark).toBeChecked()
+  await dark.click()
+  await expect.poll(paper).toBe('rgb(255, 255, 255)')
+  // The same as the device again, so it follows the device from now on.
+  expect(await stored()).toBe('"system"')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(dark).toBeChecked()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Light', exact: true }).click()
+  await expect(dark).not.toBeChecked()
+})
+
 const CV = `<h1>Asha Example</h1><p>asha.private@example.com, +91 98200 12345</p><p>Data engineer who builds pipelines in Python, SQL and PySpark on Google BigQuery.</p>
   <h2>Experience</h2><h3>Senior Data Engineer, Acme</h3><p>Jan 2020 - Present</p><p>Orchestrated dbt models with Airflow.</p>
   <h3>Data Engineer, Globex</h3><p>Jan 2017 - Dec 2019</p><h2>Education</h2><p>B.Tech, 2012 - 2016</p>`
