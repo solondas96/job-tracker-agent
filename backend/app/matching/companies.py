@@ -23,7 +23,7 @@ NOT_ABOUT = rx(
 # True of any company, or about one team in it.
 EMPTY = rx(
     r"\bdata(?: \w+)? teams?\b|\bplatform team\b|\bteam at\b|\bdata is\b|\b(?:metrics?|data)[- ]driven company\b|\bbelieves? (?:that|in)\b|^welcome to\b|\bpeople matter\b|\bhere to\b"
-    r"|\binside \w+|\bambition\b|\bserve and connect\b|\bcommitted to creating\b|\bworkflow:|\bengineering team\b|\bsafe and reliable\b|\bour (?:[\w-]+,? (?:and )?){0,4}(?:culture|teams?|engineers|people|ideas|values|principles)\b"
+    r"|\binside \w+|\bambition\b|\bserve and connect\b|\bcommitted to (?:creating|innovation)\b|\bproud to\b|\bdata organi[sz]ation\b|\bawards\b|\bour ability to\b|\bworkflow:|\bengineering team\b|\bsafe and reliable\b|\bour (?:[\w-]+,? (?:and )?){0,4}(?:culture|teams?|engineers|people|ideas|values|principles)\b"
     r"|\b(?:these|this|all of it|built different|we love|team-oriented|starting today|great teams|stakeholders|take pride|is headquartered)\b"
 )
 SAYS = (
@@ -88,7 +88,7 @@ def opening(lines: list[str], company: str, trusted: bool) -> str:
         r"^we(?:'|’)?(?: a)?re (?:an? (?!small|new|growing|diverse|team)|the |on a mission\b)|^we (?:help|provide|offer|exist)\b|^(?:vi är|wir sind)\b",
     ]
     if trusted:
-        patterns += [WE_SAY.pattern, OURS.pattern, rf"\b{name}\W+(?:\w+ ){{0,3}}{SAYS}\b"]
+        patterns += [rf"^{name} \w+s\b", WE_SAY.pattern, OURS.pattern, rf"\b{name}\W+(?:\w+ ){{0,3}}{SAYS}\b"]
     describes = re.compile("|".join(patterns), re.I)
     kept: list[str] = []
     for line in lines:

@@ -119,3 +119,8 @@ def test_slogans_and_clients_are_not_facts_about_the_company():
     assert funding("Acme", "Backed by licences in 40+ markets, we make it simple for our partners to grow.") == ""
     assert funding("Acme", "We are backed by Foundry Ventures and others.")
     assert size("Level Recruitment AB", "We have over 1,800 employees.") == ""
+
+
+def test_its_own_section_may_use_any_verb():
+    text = "Northwind moves fresh food from farms to shops."
+    assert intro("Northwind", f"About Northwind\n{text}") == text
