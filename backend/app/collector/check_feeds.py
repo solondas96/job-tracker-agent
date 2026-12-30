@@ -11,10 +11,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 from app.collector.http import FeedError, make_client
-from app.collector.run import SEARCH_COUNTRIES, is_wanted
-from app.collector.sources.companies import load_companies
-from app.collector.sources.himalayas import Himalayas
-from app.collector.sources.jobicy import Jobicy
+from app.collector.run import default_feeds, is_wanted
 from app.collector.store import classify, kind_of_job
 from app.matching.roles import match_role
 from app.matching.text import sentences, shorten
@@ -29,7 +26,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", action="store_true")
     arguments = parser.parse_args()
-    feeds = [*load_companies(), Himalayas(SEARCH_COUNTRIES), Jobicy()]
+    feeds = [f for f in default_feeds() if not f.found]
     broken = []
     with make_client() as client, ThreadPoolExecutor(max_workers=6) as pool:
         for feed, future in [(f, pool.submit(f.fetch, client)) for f in feeds]:
@@ -62,7 +59,7 @@ def main() -> int:
                         print(f"      > {shorten(text, 200)}")
             print(f"OK {feed.name}: {len(postings)} jobs, {sum(labels.values())} matched {dict(labels)}")
     print(f"{len(feeds) - len(broken)} of {len(feeds)} feeds work. Broken: {', '.join(broken) or 'none'}")
-    boards_broken = {"himalayas", "jobicy"} & set(broken)
+    boards_broken = [name for name in broken if ":" not in name]
     return 1 if boards_broken or len(broken) > len(feeds) / 10 else 0
 
 

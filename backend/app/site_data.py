@@ -13,7 +13,18 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from pydantic.json_schema import models_json_schema
 
-Source = Literal["himalayas", "jobicy", "greenhouse", "lever", "ashby"]
+Source = Literal[
+    "himalayas",
+    "jobicy",
+    "arbeitnow",
+    "platsbanken",
+    "greenhouse",
+    "lever",
+    "ashby",
+    "smartrecruiters",
+    "workable",
+    "recruitee",
+]
 Role = Literal["data_engineer", "data_architect", "data_platform", "ai_data", "analytics_engineer"]
 Level = Literal["junior", "senior", "lead", "staff", "principal", "architect", "manager", "unstated"]
 Workplace = Literal["remote", "hybrid", "onsite", "unstated"]
@@ -65,12 +76,25 @@ class Job(BaseModel):
 class Feed(BaseModel):
     source: Source
     feed: str
+    found: bool = Field(default=False, description="A company board found automatically")
     status: FeedStatus
     fetched: int
     matched: int
     error: str
     last_success_at: datetime | None
     history: list[tuple[FeedStatus, int]] = Field(description="Status and jobs read in earlier runs, newest first")
+
+
+class BoardGroup(BaseModel):
+    """Company boards found automatically, counted per hiring site. Those without data jobs have no Feed."""
+
+    source: Source
+    total: int
+    checked: int = Field(
+        description="How many were due in the last run. Those without data jobs take turns over a week or two"
+    )
+    failed: int
+    with_jobs: int
 
 
 class Run(BaseModel):
@@ -90,6 +114,7 @@ class SiteData(BaseModel):
     version: Literal[1] = 1
     runs: list[Run] = Field(description="Newest first")
     feeds: list[Feed]
+    boards: list[BoardGroup] = []
     countries: list[Country]
     jobs: list[Job]
 

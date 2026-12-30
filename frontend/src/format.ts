@@ -43,10 +43,25 @@ export const kindOf = (job: Job) =>
 export const SOURCES = {
   himalayas: 'Himalayas',
   jobicy: 'Jobicy',
+  arbeitnow: 'Arbeitnow',
+  platsbanken: 'Platsbanken',
   greenhouse: 'Company site',
   lever: 'Company site',
   ashby: 'Company site',
+  smartrecruiters: 'Company site',
+  workable: 'Company site',
+  recruitee: 'Company site',
 } as const satisfies Record<Source, string>
+
+/** The services that company job pages run on. */
+export const HOSTS: Partial<Record<Source, string>> = {
+  greenhouse: 'Greenhouse',
+  lever: 'Lever',
+  ashby: 'Ashby',
+  smartrecruiters: 'SmartRecruiters',
+  workable: 'Workable',
+  recruitee: 'Recruitee',
+}
 
 export const STATUSES = {
   saved: 'Saved',

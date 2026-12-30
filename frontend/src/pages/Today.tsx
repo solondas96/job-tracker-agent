@@ -7,7 +7,7 @@ import { Screen } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { Shelf } from '../components/Shelf'
 import { ViewBar } from '../components/ViewBar'
-import { EVERYTHING, findJobs, type Job, newJobs, NO_FILTERS, type SiteData } from '../data/jobs'
+import { countJobs, EVERYTHING, findJobs, type Job, newJobs, NO_FILTERS, type SiteData } from '../data/jobs'
 import { preferences, view as stored } from '../data/storage'
 import { dateTime, todayInWords } from '../format'
 
@@ -35,7 +35,7 @@ export function Today({ data }: { data: SiteData }) {
         {open.length === 1 ? '1 new job' : `${open.length} new jobs`} you can apply for. Checked {dateTime(run.started_at)}.{' '}
         {run.status !== 'ok' ? <Link to="/sources">Some sources had problems</Link> : null}
       </p>
-      <ViewBar silent={(change) => findJobs(fresh, where, NO_FILTERS, { ...kind, ...change }).length} />
+      <ViewBar silent={(change) => countJobs(fresh, where, NO_FILTERS, { ...kind, ...change })} />
       {top.length ? (
         <Shelf title="Best matches">{top.map((job) => <JobCard key={job.id} job={job} ids={top.map((j) => j.id)} />)}</Shelf>
       ) : null}

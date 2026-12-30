@@ -4,6 +4,7 @@ type Schemas = components['schemas']
 export type Job = Schemas['Job']
 export type SiteData = Schemas['SiteData']
 export type FeedHealth = Schemas['Feed']
+export type BoardGroup = Schemas['BoardGroup']
 export type Run = Schemas['Run']
 export type Role = Job['role']
 export type Level = Job['level']
@@ -46,17 +47,34 @@ export const NO_FILTERS: Filters = {
   labels: [], roles: [], levels: [], sources: [], search: '', hasSalary: false, minSalaryUsd: 0, futureToo: false, sort: 'best',
 }
 
-const age = (job: Job) => Date.parse(job.posted_at ?? job.first_seen_at)
+/** Worked out once for each job, because the list holds thousands and is searched on every key press. */
+const prepared = new WeakMap<Job, { text: string; age: number }>()
+function prepare(job: Job) {
+  let known = prepared.get(job)
+  if (!known) {
+    known = {
+      text: `${job.title} ${job.company} ${job.skills.join(' ')} ${job.location_text}`.toLowerCase(),
+      age: Date.parse(job.posted_at ?? job.first_seen_at),
+    }
+    prepared.set(job, known)
+  }
+  return known
+}
 
-export function findJobs(jobs: Job[], where: Preferences, filters: Filters, view: View = EVERYTHING): Job[] {
+/** The same choice as findJobs, without the work of sorting. */
+export const countJobs = (...args: Parameters<typeof filterJobs>) => filterJobs(...args).length
+
+export function findJobs(...args: Parameters<typeof filterJobs>): Job[] {
+  const newest = (a: Job, b: Job) => prepare(b).age - prepare(a).age || a.id.localeCompare(b.id)
+  return filterJobs(...args).sort((a, b) => (args[2].sort === 'best' && b.score - a.score) || newest(a, b))
+}
+
+function filterJobs(jobs: Job[], where: Preferences, filters: Filters, view: View = EVERYTHING): Job[] {
   const labels = filters.labels.length ? filters.labels : (['open', 'worldwide'] satisfies Label[])
   const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean)
   const among = (chosen: string[], value: string) => !chosen.length || chosen.includes(value)
-  const newest = (a: Job, b: Job) => age(b) - age(a) || a.id.localeCompare(b.id)
   return jobs
-    .filter((job) => {
-      const text = `${job.title} ${job.company} ${job.skills.join(' ')} ${job.location_text}`.toLowerCase()
-      return labels.includes(labelFor(job, where.home))
+    .filter((job) => labels.includes(labelFor(job, where.home))
         && among(filters.roles, job.role)
         && (filters.levels.length ? filters.levels.includes(job.level) : view.level === 'all' || SENIOR.includes(job.level))
         && (view.workplace === 'all' || job.workplace === view.workplace)
@@ -65,9 +83,7 @@ export function findJobs(jobs: Job[], where: Preferences, filters: Filters, view
         && (!filters.hasSalary || Boolean(job.salary_min || job.salary_max || job.salary_text))
         && (!filters.minSalaryUsd || (job.salary_usd_year ?? 0) >= filters.minSalaryUsd)
         && (!filters.futureToo || !where.future || canApply(labelFor(job, where.future)))
-        && words.every((word) => text.includes(word))
-    })
-    .sort((a, b) => (filters.sort === 'best' && b.score - a.score) || newest(a, b))
+        && words.every((word) => prepare(job).text.includes(word)))
 }
 
 /** Jobs first seen on the day of the latest check, in the reader's own time zone. */

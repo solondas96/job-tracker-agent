@@ -6,6 +6,8 @@ from typing import Protocol
 import httpx
 
 from app.matching.places import is_whole_place
+from app.matching.roles import match_role
+from app.matching.text import html_to_text
 from app.matching.workplace import REMOTE_WORD
 
 
@@ -34,6 +36,7 @@ class Feed(Protocol):
     name: str  # "greenhouse:gitlab"
     site: str  # shown to people: "GitLab careers"
     from_employer: bool
+    found: bool  # True for a company board found automatically, rather than chosen by hand
     complete: bool  # True when one fetch returns every open job, so a missing job has closed
 
     def fetch(self, client: httpx.Client) -> list[RawPosting]: ...
@@ -41,6 +44,11 @@ class Feed(Protocol):
     def find_closed(self, client: httpx.Client, external_ids: list[str]) -> set[str]:
         """For feeds that are not complete: which of these jobs are known to be closed."""
         ...
+
+
+def text_for(title: str, html: str | None) -> str:
+    """Turning HTML into text is slow, so it is done only for jobs that will be kept."""
+    return html_to_text(html or "") if match_role(title) else ""
 
 
 def from_timestamp(value: float | int | str | None, *, milliseconds: bool = False) -> datetime | None:

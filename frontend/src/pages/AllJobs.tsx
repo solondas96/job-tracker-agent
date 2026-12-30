@@ -8,14 +8,14 @@ import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import { ViewBar } from '../components/ViewBar'
 import { useCountryNames } from '../data/hooks'
-import { EVERYTHING, type Filters, findJobs, type Label, NO_FILTERS, type SiteData, type View } from '../data/jobs'
+import { countJobs, EVERYTHING, type Filters, findJobs, type Label, NO_FILTERS, type SiteData, type Source, type View } from '../data/jobs'
 import { preferences, view as stored } from '../data/storage'
-import { labelText, LEVELS, ROLES } from '../format'
+import { HOSTS, labelText, LEVELS, ROLES, SOURCES } from '../format'
 
+const ALL_SOURCES = Object.keys(SOURCES) as Source[]
 const SITES = [
-  { name: 'Company sites', values: ['greenhouse', 'lever', 'ashby'] },
-  { name: 'Himalayas', values: ['himalayas'] },
-  { name: 'Jobicy', values: ['jobicy'] },
+  { name: 'Company sites', values: ALL_SOURCES.filter((s) => HOSTS[s]) },
+  ...ALL_SOURCES.filter((s) => !HOSTS[s]).map((s) => ({ name: SOURCES[s] as string, values: [s] })),
 ]
 const IN_SHEET = ['label', 'level', 'future', 'has_salary', 'min_salary']
 const ROLE_ORDER = Object.keys(ROLES) as (keyof typeof ROLES)[]
@@ -95,7 +95,7 @@ export function AllJobs({ data }: { data: SiteData }) {
   const everything = findJobs(data.jobs, where, NO_FILTERS, view)
   const inSheet = IN_SHEET.reduce((n, k) => n + params.getAll(k).length, 0) + (params.has('source') ? 1 : 0)
   const filtered = inSheet > 0 || roles.length > 0 || applied !== ''
-  const chosenSite = SITES.find((s) => s.values.includes(params.get('source') ?? ''))?.name ?? ''
+  const chosenSite = SITES.find((s) => s.values.includes(params.get('source') as Source))?.name ?? ''
   const clear = () => { setSearch(''); setParams({}) }
   const showAll = () => { clear(); stored.write(EVERYTHING) }
   const narrowed = filtered || view.workplace !== 'all' || view.employment !== 'all' || view.level !== 'all'
@@ -113,7 +113,7 @@ export function AllJobs({ data }: { data: SiteData }) {
         </button>
       </div>
 
-      <ViewBar silent={(change) => find(change).length} />
+      <ViewBar silent={(change) => countJobs(data.jobs, where, filters, { ...view, ...change })} />
 
       <div className="categories" role="group" aria-label="Role">
         {ROLE_ORDER.map((role) => {

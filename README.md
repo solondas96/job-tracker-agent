@@ -13,7 +13,7 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
 | **Today** | Jobs found since the last check, best matches first. Jobs whose country is unclear are listed apart. |
 | **Browse** | Every open job. Search by company, tool or title, pick a role, or filter by country, level and salary. |
 | **Tracker** | Your applications, from Saved to Offer or Rejected, with notes and follow-up dates. |
-| **Sources** | Which job boards and company sites worked in the last check, and why any failed. |
+| **Sources** | How many job boards and company sites were read in the last check, how many have data jobs, and why any failed. |
 | **Settings** | The country you work from, the one you plan to move to, light or dark, and your backup. |
 
 ### Choosing what you see
@@ -62,11 +62,31 @@ installed app keeps its own notes, so download a backup in the browser first and
 
 ## How it works
 
-- **Back end** (`backend/`, Python). Every day at 7:10 AM India time, a GitHub Actions job reads Himalayas, Jobicy and
-  about 160 company career sites. It keeps data engineering jobs of every level, works out the workplace, the job type and which countries can apply,
+- **Back end** (`backend/`, Python). Every day at 7:10 AM India time, a GitHub Actions job reads the sources
+  below. It keeps data engineering jobs of every level, works out the workplace, the job type and which countries can apply,
   merges the same job seen on several sites, and writes one file, `data/jobs.json`. It starts from the file published the day before.
 - **Front end** (`frontend/`, React). The screens read that file. They are published to GitHub Pages together.
 - The two share only the file format in `backend/app/site_data.py`. The front end's types are made from it.
+
+### Where the jobs come from
+
+| Source | What it covers | How often |
+| --- | --- | --- |
+| About 160 chosen companies | Their own career pages, listed in `backend/app/companies.yaml` | Daily |
+| About 10,400 other company job boards | Every company page found on Greenhouse, Ashby, SmartRecruiters, Workable and Recruitee, listed in `backend/app/boards.txt` | Daily while they have data jobs, otherwise once a week, or every two weeks on Workable, which limits how much can be read |
+| Himalayas and Jobicy | Remote jobs worldwide | Daily |
+| Arbeitnow | Jobs in Europe, mostly Germany | Daily |
+| Platsbanken | Sweden's public job service | Daily |
+
+A job that one company lists several times for the same place is shown once. On the company boards found automatically,
+anything posted over a year ago is left out, because forgotten boards keep old jobs up for years.
+
+The company boards were found in [Common Crawl](https://commoncrawl.org), an open archive of the web. To look for new ones
+every few months, open Actions, choose **Find company boards** and press **Run workflow**. Then download `boards` from the
+finished run and replace `backend/app/boards.txt` with it.
+
+LinkedIn, Indeed and Naukri do not allow automated reading, so jobs posted only there are missing. Each site is asked for
+one page at a time with a pause in between.
 
 ## Setting it up
 
@@ -84,7 +104,7 @@ If a daily check fails, the site keeps the last good list, GitHub sends an email
 | --- | --- |
 | Job titles and levels | `backend/app/matching/roles.py` |
 | How remote, hybrid, on-site and the job type are recognised | `backend/app/matching/workplace.py` |
-| Company career sites | `backend/app/companies.yaml` (the name in the address of their Greenhouse, Lever or Ashby page) |
+| Company career sites read every day | `backend/app/companies.yaml` (the name in the address of their page on Greenhouse, Lever, Ashby, SmartRecruiters, Workable or Recruitee) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |
 | Times of the daily check | `cron` in `.github/workflows/daily.yml`, in UTC |
@@ -96,7 +116,7 @@ Pushing a change to the sources or rules on a branch runs **Check live job feeds
 ```sh
 cd backend && uv sync
 uv run pytest && uv run ruff check .
-uv run python -m app.collector.run ../frontend/public/data/jobs.json   # real jobs, takes a few minutes
+uv run python -m app.collector.run ../frontend/public/data/jobs.json   # real jobs, add --sample 300 for a quick look
 
 cd frontend && npm install
 npm run dev      # the screens, with the file above
@@ -111,4 +131,5 @@ After changing `site_data.py`, run `uv run python -m app.site_data ../frontend/c
 ## Terms of the job boards
 
 Himalayas and Jobicy allow their jobs to be shown on your own site. In return, every job links back to them, the apply link
-is the one they supply, and closed jobs are removed. Do not pass the list on to other job sites.
+is the one they supply, and closed jobs are removed. Arbeitnow asks for the link back too. Do not pass the list on to
+other job sites.

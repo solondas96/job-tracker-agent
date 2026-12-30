@@ -10,9 +10,10 @@ from app.collector.sources.base import RawPosting
 
 
 class SeedFeed:
-    def __init__(self, name, site, postings=(), error=None):
+    def __init__(self, name, site, postings=(), error=None, found=False):
         self.name, self.site, self.source = name, site, name.split(":")[0]
         self.from_employer = self.complete = ":" in name
+        self.found = found
         self.postings, self.error = list(postings), error
 
     def fetch(self, client):
@@ -72,6 +73,13 @@ def main() -> None:
         SeedFeed("greenhouse:northwind", "Northwind careers", northwind),
         SeedFeed("himalayas", "Himalayas", himalayas),
         SeedFeed("lever:brokenco", "BrokenCo careers", error=FeedError("The site answered 503 after 4 tries")),
+        SeedFeed(
+            "workable:fabrikam",
+            "Fabrikam careers",
+            [job("w1", "Lead Data & AI Engineer", "Fabrikam", ["Remote"])],
+            found=True,
+        ),
+        *(SeedFeed(f"workable:quiet{i}", "", found=True) for i in range(40)),
     ]
     out = Path(sys.argv[1])
     out.parent.mkdir(parents=True, exist_ok=True)
