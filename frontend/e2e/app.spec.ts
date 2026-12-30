@@ -361,6 +361,40 @@ test('one press switches between light and dark, and the choice is kept', async 
   await expect(dark).not.toBeChecked()
 })
 
+test('a company page adds up what its postings say', async ({ page }) => {
+  await page.route('**/data/jobs.json', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    const northwind = data.companies.find((c: { id: string }) => c.id === 'northwind')
+    Object.assign(northwind, { uk_sponsor: true, closed: 4, days_open: 21 })
+    await route.fulfill({ response, json: data })
+  })
+  await page.goto('')
+  await openJob(page, 'Senior Data Engineer')
+  await page.getByRole('dialog', { name: 'Job' }).getByRole('link', { name: 'Northwind' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Northwind' })).toBeVisible()
+  await expect(page.getByText('moves fresh food from 4,000 farms')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'a job posting' })).toHaveAttribute('href', 'https://example.com/jobs/n1')
+  const fact = (name: string) => page.locator('.fact').filter({ has: page.getByText(name, { exact: true }) })
+  await expect(fact('Open data jobs')).toContainText('5')
+  await expect(fact('Open to')).toContainText('India')
+  await expect(fact('Pay')).toContainText('$95k a year')
+  await expect(fact('Visa help')).toContainText('Not offered in 1 job')
+  await expect(fact('UK visas')).toContainText('Licensed sponsor')
+  await expect(fact('Jobs closed')).toContainText('after about 21 days')
+  await expect(fact('Size')).toContainText('more than 1,500 employees')
+  await expect(fact('Funding')).toContainText('Not stated')
+  await expect(page.locator('li.job')).toHaveCount(5) // every level and country, unlike Browse
+  await page.reload()
+  await openJob(page, 'Lead Data Architect')
+  await expect(page.getByRole('dialog', { name: 'Job' })).toBeVisible()
+  await page.goBack()
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await page.goto('companies/nobody')
+  await expect(page.getByText('No open data jobs here now')).toBeVisible()
+})
+
 const CV = `<h1>Asha Example</h1><p>asha.private@example.com, +91 98200 12345</p><p>Data engineer who builds pipelines in Python, SQL and PySpark on Google BigQuery.</p>
   <h2>Experience</h2><h3>Senior Data Engineer, Acme</h3><p>Jan 2020 - Present</p><p>Orchestrated dbt models with Airflow.</p>
   <h3>Data Engineer, Globex</h3><p>Jan 2017 - Dec 2019</p><h2>Education</h2><p>B.Tech, 2012 - 2016</p>`
@@ -451,7 +485,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await shoot(`job-${scheme}`)
     await page.getByRole('heading', { name: 'Match to you' }).evaluate((e) => e.scrollIntoView())
     await shoot(`job-match-${scheme}`)
-    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings'], ['match', 'match']]) {
+    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings'], ['match', 'match'], ['company', 'companies/northwind']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await shoot(`${name}-${scheme}`)

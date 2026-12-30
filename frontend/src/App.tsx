@@ -13,6 +13,7 @@ import { findJobs, isStale, newJobs, NO_FILTERS, type SiteData } from './data/jo
 import { appearance, preferences, useTracker, view as stored } from './data/storage'
 import { dateTime, isPast, isSoon, plainDate } from './format'
 import { AllJobs } from './pages/AllJobs'
+import { CompanyPage } from './pages/CompanyPage'
 import { JobPage } from './pages/JobPage'
 import { MatchPage } from './pages/MatchPage'
 import { SourceHealth } from './pages/SourceHealth'
@@ -94,6 +95,7 @@ function Screens({ data, location }: { data: SiteData; location: ReturnType<type
       <Route path="/insights" element={<Suspense fallback={<Waiting />}><Insights data={data} /></Suspense>} />
       <Route path="/tracker" element={<Tracker data={data} />} />
       <Route path="/sources" element={<SourceHealth data={data} />} />
+      <Route path="/companies/:id" element={<CompanyPage data={data} id={decodeURIComponent(location.pathname.split('/').pop()!)} />} />
       <Route path="/match" element={<MatchPage data={data} />} />
       <Route path="/settings" element={<Settings data={data} />} />
       <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Go to Today</Link></p></>} />

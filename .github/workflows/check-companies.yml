@@ -8,15 +8,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy: { matrix: { seed: [2, 3] } }
     defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked
-      - run: uv run python -m app.collector.check_companies 100 1
-      - name: UK register
-        if: always()
-        run: |
-          curl -sS https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers | jq -c '.details.attachments[]? | {title, url, content_type, file_size}'
-          url=$(curl -sS https://www.gov.uk/api/content/government/publications/register-of-licensed-sponsors-workers | jq -r '[.details.attachments[]? | select(.url|endswith(".csv"))][0].url')
-          curl -sS "$url" -o /tmp/r.csv; wc /tmp/r.csv; head -5 /tmp/r.csv; cut -d, -f5- /tmp/r.csv | sort | uniq -c | sort -rn | head -12; grep -iE "trading as|t/a" /tmp/r.csv | head -5; grep -iE "monzo|deliveroo|wise pay|thought machine" /tmp/r.csv
+      - run: uv run python -m app.collector.check_companies 100 ${{ matrix.seed }}

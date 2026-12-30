@@ -43,6 +43,7 @@ def main() -> None:
             "Senior Data Engineer",
             "Northwind",
             ["Remote - India"],
+            "About Northwind\nNorthwind moves fresh food from 4,000 farms to shops in 12 countries. We have more than 1,500 employees.\nThe role\n"
             "Design Snowflake and dbt pipelines.\n\nYou need four hours of overlap with CET working hours.\n"
             "Requirements\n5+ years of experience in data engineering\nStrong Python, SQL and Airflow\n"
             "Nice to have\nKafka and Terraform\nBenefits\nStock options and 25 days of paid leave\n"

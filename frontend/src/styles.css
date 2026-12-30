@@ -400,6 +400,16 @@ blockquote { margin-top: .7rem; padding: .75rem 1rem; border-radius: 14px; backg
 .fact dd.source { flex-basis: 100%; margin-top: .2rem; color: var(--quiet); font-size: .8125rem; text-align: left; overflow-wrap: anywhere; }
 .skills-title { margin: .9rem 0 .45rem; color: var(--quiet); font-size: .875rem; font-weight: 600; }
 .skills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.skills .plain { padding: .35rem .85rem; border-radius: 99px; background: var(--fill-2); font-size: .9375rem; }
+.skills .count { color: var(--quiet); }
+.hero-company a { display: inline-flex; align-items: center; gap: .15rem; min-height: 32px; color: inherit; }
+.company-head { display: flex; align-items: flex-start; gap: 1.1rem; max-width: 760px; margin-top: .8rem; }
+.company-head .artwork { width: 92px; height: 92px; font-size: 2.1rem; border-radius: 18px; }
+.company-head .hint { margin-top: .4rem; }
+.about { font-size: 1.0625rem; overflow-wrap: anywhere; }
+.company-facts, .look-up { max-width: 760px; }
+.look-up { margin-top: .8rem; }
+.back { display: inline-flex; align-items: center; gap: .15rem; margin-left: -.3rem; }
 .skills a { display: block; padding: .35rem .85rem; border-radius: 99px; background: var(--fill-2); color: var(--ink); text-decoration: none; font-size: .9375rem; }
 .match-total { display: flex; align-items: center; gap: 1rem; margin: .8rem 0 1rem; }
 .match-total p { display: grid; gap: .1rem; }

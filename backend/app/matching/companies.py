@@ -18,15 +18,18 @@ ABOUT_HEADING = rx(
 NOT_ABOUT = rx(
     r"\b(?:looking for|seeking|searching for|hiring|recruit\w*|join (?:us|our|the|a)|you(?:'|’)?(?:ll|re|ve|r)?|role|position|candidates?|applica\w+|apply|vacanc\w+|opportunity|opening"
     r"|equal|employer|discriminat\w*|regardless|accommodation|disabilit\w+|benefits|salary|compensation|visa|sponsor\w*|remote(?:ly)?|hybrid|on-?site|this job|responsib\w+|report(?:s|ing)? to"
-    r"|privacy|gdpr|cookies?|scam\w*|fraud\w*|recruiters?|agenc(?:y|ies)|wir suchen|vi söker|bewerb\w*)\b|https?:|www\.|@|\?$"
+    r"|privacy|gdpr|cookies?|scam\w*|fraud\w*|recruiters?|agenc(?:y|ies)|wir suchen|söker|ansökn\w+|du|dig|din|tjänsten|rollen|bewerb\w*|at the (?:heart|core) of (?:everything|what))\b|https?:|www\.|@|\?$"
 )
 SAYS = (
     r"(?:is|are|was|provides?|builds?|helps?|makes?|offers?|develops?|operates?|enables?|powers?|creates?|delivers?|serves?|connects?|runs?|designs?|brings?|gives?|combines?|specializ\w+|specialis\w+"
     r"|empowers?|supports?|works?|leads?|transforms?|exists?|partners?|ist|sind|bietet|entwickel\w+|är|erbjuder|utvecklar)"
 )
 WE_SAY = rx(
-    rf"^(?:we(?:'|’)re|we|wir|vi|our (?:mission|company|platform|product|products|software|technology)) (?:\w+ly )?{SAYS}?\b"
+    rf"^(?:we(?:'|’)re (?:an?|the|on a mission|building|making|helping)\b|(?:we|wir|vi|our (?:company|platform|products?|software|technology)) (?:\w+ly )?{SAYS}\b)"
 )
+OURS = rx(r"\b(?:we|our|wir|unsere?|vi|vår\w*)\b")
+# These write about their clients as often as about themselves.
+HIRES_FOR_OTHERS = rx(r"recruit|rekryter|bemanning|staffing|interim|personalvermittlung|headhunt")
 
 NUMBER = r"\d{1,3}(?:[,. ]\d{3})+|\d{2,6}"
 SIZE = rx(
@@ -38,7 +41,7 @@ NOT_SIZE = rx(
 )
 FUNDING = rx(
     r"\bseries [a-h]\b(?!\w)|\braised (?:over |more than |about |a total of |nearly )?(?:US)?[$€£]\s?\d|[$€£]\s?\d[\d.,]*\s?(?:m|mn|million|b|bn|billion)\b[^.;\n]{0,30}\b(?:in funding|funding|raised|investment|valuation)"
-    r"|\b(?:nasdaq|nyse|lse|asx|tsx|euronext|xetra|nse|bse)\s?:\s?[a-z]|\bpublicly[- ](?:traded|listed)|\bbacked by\b|\bbootstrapped\b|\b(?:pre-)?seed[- ](?:stage|funded|round)"
+    r"|\b(?:nasdaq|nyse|lse|asx|tsx|euronext|xetra|nse|bse)\s?:\s?[a-z]|\bpublicly[- ](?:traded|listed)|\bbacked by\b[^.;]*\b(?:investors?|capital|ventures?|holdings?|group|combinator|a16z)\b|\bbootstrapped\b|\b(?:pre-)?seed[- ](?:stage|funded|round)"
 )
 NOT_FUNDING = rx(
     r"\b(?:experience|you|clients?|customers?|portfolio|ideally|series [a-h] (?:companies|startups?)|startups? (?:from|at)|backed by (?:data|evidence|research|science))\b"
@@ -75,8 +78,16 @@ def opening(lines: list[str], company: str, trusted: bool) -> str:
     kept: list[str] = []
     for line in lines:
         for sentence in sentences(line):
-            good = len(sentence.split()) >= 6 and not NOT_ABOUT.search(sentence)
-            if not kept and not (good and (named.search(sentence) or WE_SAY.search(sentence) or trusted)):
+            good = len(sentence.split()) >= (3 if kept else 6) and not NOT_ABOUT.search(sentence)
+            if not kept and not (
+                good
+                and (
+                    named.search(sentence)
+                    or WE_SAY.search(sentence)
+                    or trusted
+                    and (OURS.search(sentence) or re.search(name, sentence, re.I))
+                )
+            ):
                 continue
             if not good or len(" ".join([*kept, sentence])) > ABOUT_LIMIT:
                 return shorten(" ".join(kept or [sentence]), ABOUT_LIMIT)
@@ -86,13 +97,13 @@ def opening(lines: list[str], company: str, trusted: bool) -> str:
     return " ".join(kept)
 
 
-def size(description: str) -> str:
+def size(company: str, description: str) -> str:
     """The sentence that states how many people work there."""
-    return stated(description, SIZE, NOT_SIZE)
+    return "" if HIRES_FOR_OTHERS.search(company) else stated(description, SIZE, NOT_SIZE)
 
 
-def funding(description: str) -> str:
-    return stated(description, FUNDING, NOT_FUNDING)
+def funding(company: str, description: str) -> str:
+    return "" if HIRES_FOR_OTHERS.search(company) else stated(description, FUNDING, NOT_FUNDING)
 
 
 def stated(description: str, wanted: re.Pattern[str], unwanted: re.Pattern[str]) -> str:

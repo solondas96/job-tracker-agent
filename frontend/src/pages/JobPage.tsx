@@ -8,6 +8,7 @@ import { KeyFacts, Skills } from '../components/JobFacts'
 import { JobMatch } from '../components/JobMatch'
 import { CountryLabel, SourceLinks } from '../components/JobRow'
 import { Problem } from '../components/Problem'
+import { companyOf } from '../data/companies'
 import { useCountryNames } from '../data/hooks'
 import type { Job, SiteData } from '../data/jobs'
 import { track, TRACKER_STATUSES, type TrackerInput, type TrackerStatus, untrack, useTracker } from '../data/storage'
@@ -54,6 +55,7 @@ export function JobPage({ data, id, close, previous, next }: Props) {
     )
   }
   const pay = salary(job)
+  const company = companyOf(data, job.company)
   const names = (codes: string[]) => codes.map(nameOf).sort()
   return (
     <article className="detail" style={colorsOf(job.company)}>
@@ -61,7 +63,7 @@ export function JobPage({ data, id, close, previous, next }: Props) {
         {bar}
         <Artwork company={job.company} />
         <h1>{job.title}</h1>
-        <p className="hero-company">{job.company}</p>
+        <p className="hero-company">{company ? <Link to={`/companies/${encodeURIComponent(company.id)}`}>{job.company}<Icon name="right" size={16} /></Link> : job.company}</p>
         <p className="hero-facts">
           {[listed ? (job.posted_at ? `Posted ${ago(job.posted_at)}` : 'New') : 'No longer listed', ROLES[job.role], LEVELS[job.level], pay]
             .filter(Boolean).join(' · ')}

@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zlib import crc32
@@ -24,6 +24,7 @@ import pycountry
 from pydantic import BaseModel
 
 from app.collector.http import FeedError, make_client, request
+from app.collector.profiles import add_closed, add_said, list_companies, read_companies
 from app.collector.rates import read_rates
 from app.collector.signals import remember
 from app.collector.sources.arbeitnow import Arbeitnow
@@ -32,11 +33,12 @@ from app.collector.sources.companies import load_boards, load_companies
 from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
 from app.collector.sources.platsbanken import Platsbanken
+from app.collector.sponsors import read_sponsors
 from app.collector.store import JobBook, prepare
 from app.matching.places import country_name
 from app.matching.ranking import salary_usd_year
 from app.matching.roles import match_role
-from app.site_data import BoardGroup, Country, Day, Job, Run, Signals, SiteData
+from app.site_data import BoardGroup, Company, Country, Day, Job, Run, Signals, SiteData
 from app.site_data import Feed as FeedRecord
 
 log = logging.getLogger("collector")
@@ -106,6 +108,7 @@ class Reading:
     fetched: int
     jobs: list[Job]
     listed: set[str]
+    companies: dict[str, Company] = field(default_factory=dict)
 
 
 def read(feed: Feed, client: httpx.Client | None, now: datetime) -> Reading:
@@ -117,7 +120,12 @@ def read(feed: Feed, client: httpx.Client | None, now: datetime) -> Reading:
             return Reading(0, [], set())
         raise
     wanted = worth_listing(feed, [p for p in postings if is_wanted(p)], now)
-    return Reading(len(postings), [prepare(feed, p, now) for p in wanted], {p.external_id for p in postings})
+    return Reading(
+        fetched=len(postings),
+        jobs=[prepare(feed, p, now) for p in wanted],
+        listed={p.external_id for p in postings},
+        companies=read_companies(wanted),
+    )
 
 
 def read_in_time(
@@ -170,6 +178,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     failed: Counter[str] = Counter()
     new_jobs = 0
     late: list[str] = []
+    said: dict[str, Company] = {}
 
     # Those with jobs go before the rest.
     order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode())))
@@ -191,6 +200,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
                     continue
                 fetched, matched = reading.fetched, len(reading.jobs)
                 new, error = apply(book, feed, reading, history, client)
+                add_said(said, reading.companies)
                 status = "suspicious" if error else "ok"
                 new_jobs += new
             except Exception as problem:  # one broken feed must never stop the others
@@ -255,6 +265,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
         countries=sorted(
             (Country(code=c.alpha_2, name=country_name(c.alpha_2)) for c in pycountry.countries), key=lambda c: c.name
         ),
+        companies=list_companies(jobs, said, previous.companies if previous else [], read_sponsors(client)),
         jobs=jobs,
     )
 
@@ -323,8 +334,9 @@ def main() -> int:
         log.error("Every source failed, so the published site stays as it is")
         return 1
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
-    arguments.out.write_text(data.model_dump_json())
     signals = remember(signals or Signals(), published, data, {f.name for f in feeds})
+    add_closed(data.companies, signals.closed)
+    arguments.out.write_text(data.model_dump_json())
     Path(signals_beside(str(arguments.out))).write_text(signals.model_dump_json())
     return 0
 

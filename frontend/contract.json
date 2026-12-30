@@ -54,6 +54,79 @@
         "title": "BoardGroup",
         "type": "object"
       },
+      "Company": {
+        "description": "What its postings say about a company with open jobs. The rest of its page is counted from the jobs.",
+        "properties": {
+          "id": {
+            "description": "Its name without spaces, capitals or endings such as Inc, used in the address",
+            "title": "Id",
+            "type": "string"
+          },
+          "names": {
+            "description": "Every way the open jobs spell it",
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "about": {
+            "default": "",
+            "description": "The first lines of its own introduction",
+            "title": "About",
+            "type": "string"
+          },
+          "size": {
+            "default": "",
+            "description": "The sentence that says how many people work there",
+            "title": "Size",
+            "type": "string"
+          },
+          "funding": {
+            "default": "",
+            "description": "The sentence on investors, funding or being listed",
+            "title": "Funding",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "description": "The posting these sentences come from",
+            "title": "Url",
+            "type": "string"
+          },
+          "uk_sponsor": {
+            "default": false,
+            "description": "It has a job in the UK, and its name is on the register of visa sponsors",
+            "title": "Uk Sponsor",
+            "type": "boolean"
+          },
+          "closed": {
+            "default": 0,
+            "description": "Data jobs taken down in the last 90 days",
+            "title": "Closed",
+            "type": "integer"
+          },
+          "days_open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How long those stayed up, the middle value",
+            "title": "Days Open"
+          }
+        },
+        "required": [
+          "id",
+          "names"
+        ],
+        "title": "Company",
+        "type": "object"
+      },
       "Country": {
         "properties": {
           "code": {
@@ -730,6 +803,14 @@
               "$ref": "#/components/schemas/Country"
             },
             "title": "Countries",
+            "type": "array"
+          },
+          "companies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Company"
+            },
+            "title": "Companies",
             "type": "array"
           },
           "jobs": {

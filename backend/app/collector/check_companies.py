@@ -13,6 +13,7 @@ from app.collector.run import is_wanted
 from app.collector.sources.companies import load_boards, load_companies
 from app.collector.sources.jobicy import Jobicy
 from app.collector.sources.platsbanken import Platsbanken
+from app.collector.sponsors import key_of, read_sponsors
 from app.matching.companies import funding, intro, size
 from app.matching.text import sentences, shorten
 
@@ -33,8 +34,10 @@ def main() -> int:
                 companies.update({p.company: p for p in future.result() if is_wanted(p)})
             except (FeedError, KeyError, TypeError, ValueError, AttributeError):
                 continue
+        sponsors = read_sponsors(client) or set()
     read = [
-        (p, intro(p.company, p.description), size(p.description), funding(p.description)) for p in companies.values()
+        (p, intro(p.company, p.description), size(p.company, p.description), funding(p.company, p.description))
+        for p in companies.values()
     ]
     print(
         f"{len(read)} companies: {sum(bool(r[1]) for r in read)} intro, {sum(bool(r[2]) for r in read)} size, {sum(bool(r[3]) for r in read)} funding"
@@ -47,6 +50,10 @@ def main() -> int:
     for p, _, _, money in read:
         if money:
             print(f"  {p.company} | {money}")
+    print(f"\nUK REGISTER, {len(sponsors)} names")
+    for p in companies.values():
+        if re.search(r"\b(?:UK|United Kingdom|London|England|Scotland)\b", "; ".join(p.locations)):
+            print(f"  {'yes' if key_of(p.company) in sponsors else 'no '} {p.company} | {'; '.join(p.locations)[:80]}")
     for number, (p, about, _, _) in enumerate(chance.sample(read, min(amount, len(read))), 1):
         print(f"\n#{number} {p.company}\n  INTRO {about or '-'}")
         if not about:
