@@ -35,3 +35,25 @@ jobs:
         if: always()
         # As text in the log, because the log can be read where the files cannot.
         run: cd shots && for f in *.jpg; do echo "PICTURE $f $(base64 < "$f" | tr -d '\n')"; done
+
+  safari:
+    strategy:
+      fail-fast: false
+      matrix: { kind: [mac, iphone] }
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: sudo safaridriver --enable
+      - if: matrix.kind == 'iphone'
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl list devices available | grep iPhone | head
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b | tail -1
+      - run: node clicktest/safari.mjs https://solondas96.github.io/job-tracker-agent/ ${{ matrix.kind }} shots
+      - name: Pictures
+        if: always()
+        run: cd shots && for f in *.png; do sips -s format jpeg -s formatOptions 50 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; echo "PICTURE ${f%.png}.jpg $(base64 < "${f%.png}.jpg" | tr -d '\n')"; done
