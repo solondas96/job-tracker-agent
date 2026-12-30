@@ -110,6 +110,22 @@ government's [register of licensed sponsors](https://www.gov.uk/government/publi
 
 ![A company page](docs/company.png)
 
+### Comparing pay
+
+**Similar jobs pay** on a job shows the middle half of what other open jobs with the same role, level and country state, in dollars a
+year. It appears only when at least 5 of them state pay, and counts the top of each range.
+
+**India or Dubai**, opened from Settings or from a job that states its pay, compares two salaries by what they leave after tax and rent
+and what that buys. Leave the Dubai salary empty to see what you would need there. What you type stays in this browser.
+
+- Tax in India: the new regime for 2026-27, for a resident with only a salary. Provident fund is left out. The UAE has no tax on salaries.
+- Prices: World Bank price levels for 2025, India 22 and the UAE 69 where the United States is 100. They are averages for whole countries.
+- Rent in Dubai starts at AED 57,500 a year, the middle rent of a flat of 45 to 75 square metres in October 2026. You can change it.
+
+These figures are in `frontend/src/data/pay.ts` and **need a check every April**, when India's tax year starts.
+
+![What a salary leaves in India and Dubai](docs/pay.png)
+
 ### Following a job
 
 Open a job to see who can apply and why the app thinks so, then follow it in the tracker. Changes save as you type.

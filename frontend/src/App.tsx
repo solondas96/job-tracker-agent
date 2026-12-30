@@ -16,6 +16,7 @@ import { AllJobs } from './pages/AllJobs'
 import { CompanyPage } from './pages/CompanyPage'
 import { JobPage } from './pages/JobPage'
 import { MatchPage } from './pages/MatchPage'
+import { PayPage } from './pages/PayPage'
 import { SourceHealth } from './pages/SourceHealth'
 import { Settings } from './pages/Settings'
 import { Today } from './pages/Today'
@@ -97,6 +98,7 @@ function Screens({ data, location }: { data: SiteData; location: ReturnType<type
       <Route path="/sources" element={<SourceHealth data={data} />} />
       <Route path="/companies/:id" element={<CompanyPage data={data} id={decodeURIComponent(location.pathname.split('/').pop()!)} />} />
       <Route path="/match" element={<MatchPage data={data} />} />
+      <Route path="/pay" element={<PayPage key={location.search} data={data} jobId={new URLSearchParams(location.search).get('job')} />} />
       <Route path="/settings" element={<Settings data={data} />} />
       <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Go to Today</Link></p></>} />
     </Routes>

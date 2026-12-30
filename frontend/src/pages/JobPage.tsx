@@ -74,7 +74,7 @@ export function JobPage({ data, id, close, previous, next }: Props) {
       </header>
       <Tracking job={job} />
       <JobMatch job={job} />
-      <KeyFacts job={job} rates={data.rates} />
+      <KeyFacts job={job} data={data} />
       <section>
         <h2>Who can apply</h2>
         <CountryLabel job={job} />
