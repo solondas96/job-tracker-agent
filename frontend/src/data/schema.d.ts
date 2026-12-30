@@ -208,6 +208,15 @@ export interface components {
              * @default []
              */
             boards: components["schemas"]["BoardGroup"][];
+<<<<<<< HEAD
+=======
+            /**
+             * Waiting
+             * @description Company boards the last run did not reach, which the next run reads
+             * @default null
+             */
+            waiting: string[] | null;
+>>>>>>> missed-boards
             /** Countries */
             countries: components["schemas"]["Country"][];
             /** Jobs */

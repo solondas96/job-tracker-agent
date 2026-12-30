@@ -298,6 +298,35 @@ def test_a_site_that_wants_no_more_requests_is_left_for_another_day():
     assert (len(second.jobs), second.runs[0].status, second.boards[0].failed) == (1, "ok", 0)
 
 
+<<<<<<< HEAD
+=======
+def test_boards_not_reached_are_read_by_the_next_run(monkeypatch):
+    feeds = [FakeFeed("jobicy", []), *boards(30)]
+    monkeypatch.setattr("app.collector.run.READ_FOR", -1)
+    first = run(None, *feeds)
+    assert (len(first.waiting), first.boards[0].checked) == (30, 0)
+    monkeypatch.undo()
+    second = run(first, *feeds)
+    assert (second.waiting, second.boards[0].checked) == ([], 30)
+    assert run(second, *feeds).boards[0].checked < 15
+
+
+def test_a_refusal_pauses_every_address_of_that_site(monkeypatch):
+    waits = []
+    monkeypatch.setattr(http, "_turns", {})
+    monkeypatch.setattr(http.time, "sleep", waits.append)
+    with respx.mock(assert_all_called=False) as web:
+        web.get("https://a.recruitee.com/").respond(429, headers={"Retry-After": "0"})
+        web.get("https://b.recruitee.com/").respond(200)
+        with pytest.raises(FeedError):
+            http.request(make_client(), "https://a.recruitee.com/", attempts=2)
+        assert 10 in waits
+        waits.clear()
+        http.request(make_client(), "https://b.recruitee.com/")
+        assert waits and waits[0] > 9
+
+
+>>>>>>> missed-boards
 def test_a_job_listed_several_times_by_one_company_is_shown_once():
     now = datetime.now(UTC)
     feed = FakeFeed(

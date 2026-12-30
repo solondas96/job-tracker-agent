@@ -81,6 +81,12 @@ installed app keeps its own notes, so download a backup in the browser first and
 A job that one company lists several times for the same place is shown once. On the company boards found automatically,
 anything posted over a year ago is left out, because forgotten boards keep old jobs up for years.
 
+<<<<<<< HEAD
+=======
+Some hiring sites stop answering after many requests. The boards missed that way keep their jobs and are read again in
+the next daily check, so a new list of boards takes about a week to be read in full.
+
+>>>>>>> missed-boards
 The company boards were found in [Common Crawl](https://commoncrawl.org), an open archive of the web. To look for new ones
 every few months, open Actions, choose **Find company boards** and press **Run workflow**. Then download `boards` from the
 finished run and replace `backend/app/boards.txt` with it.
