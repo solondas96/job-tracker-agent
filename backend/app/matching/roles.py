@@ -56,7 +56,7 @@ FAMILIES: list[tuple[str, re.Pattern[str]]] = [
             r"|\bdata\s*(&|and)\s*analytics engineer"
             # The same job title in German, Dutch, French, Spanish, Portuguese, Swedish, Italian and Polish
             r"|\bdaten(ingenieur|engineer)|\bdata[- ]?(ingenieur|ing[eé]nieur|ingenj[oö]r)|\bing[eé]nieure?(\W+\w+)? (data|donn[eé]es)\b"
-            r"|\bingenier[oa](\W+a)? de datos\b|\bengenheir[oa](\W+a)? de dados\b|\bingegnere dei dati\b|\bin[zż]ynier danych\b"
+            r"|\bingenier[oa](\W+a\W?)? de datos\b|\bengenheir[oa](\W+a\W?)? de dados\b|\bingegnere dei dati\b|\bin[zż]ynier danych\b"
             r"|\betl\b.{0,12}\b(engineer|developer)\b"
             r"|\bsoftware (development )?engineer\w*\b.{0,30}[\s,(–-]data( engineering)?\s*\)?$"
             r"|\b(databricks|snowflake|spark|pyspark|hadoop|dbt|kafka|airflow)\b.{0,20}\b(engineer|developer)\b"

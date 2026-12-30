@@ -37,6 +37,11 @@ from app.matching.roles import match_role
         ("Head of Data Architecture", "data_architect", "manager"),
         ("Senior Manager, Analytics Engineering", "analytics_engineer", "manager"),
         ("VP, Data Engineering", "data_engineer", "manager"),
+        ("Ingénieur Data H/F", "data_engineer", "unstated"),
+        ("Ingeniero de Datos Sénior", "data_engineer", "senior"),
+        ("Engenheiro(a) de Dados Sênior", "data_engineer", "senior"),
+        ("Dateningenieur (m/w/d)", "data_engineer", "unstated"),
+        ("Dataarkitekt", "data_architect", "architect"),
         ("Data Engineer, Vice President", "data_engineer", "unstated"),
     ],
 )

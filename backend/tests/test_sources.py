@@ -5,11 +5,23 @@ import pytest
 import respx
 
 from app.collector import http
+from app.collector.discover import boards_in
 from app.collector.http import FeedError, make_client
+from app.collector.sources.arbeitnow import Arbeitnow
 from app.collector.sources.base import remote_segments
-from app.collector.sources.companies import Ashby, Greenhouse, Lever, load_companies
+from app.collector.sources.companies import (
+    Ashby,
+    Greenhouse,
+    Lever,
+    Recruitee,
+    SmartRecruiters,
+    Workable,
+    load_boards,
+    load_companies,
+)
 from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
+from app.collector.sources.platsbanken import Platsbanken
 
 
 @pytest.fixture(autouse=True)
@@ -249,3 +261,114 @@ def test_company_list_loads():
 )
 def test_office_cities_beside_remote_are_dropped(location, kept):
     assert remote_segments(location) == kept
+
+
+def test_smartrecruiters_reads_the_description_of_wanted_jobs_only(web):
+    base = "https://api.smartrecruiters.com/v1/companies/Acme1/postings"
+    place = {"city": "Pune", "region": "MH", "country": "in", "remote": False, "hybrid": True}
+    listed = {
+        "id": "1",
+        "name": "Senior Data Engineer",
+        "company": {"name": "Acme"},
+        "location": place,
+        "typeOfEmployment": {"label": "Full-time"},
+        "releasedDate": "2026-12-01T08:00:00.000Z",
+    }
+    web.get(f"{base}/1").respond(
+        200, json={**listed, "jobAd": {"sections": {"jobDescription": {"text": "<p>Spark</p>"}, "videos": None}}}
+    )
+    web.get(base).respond(200, json={"content": [listed, {**listed, "id": "2", "name": "Data Analyst"}]})
+    feed = SmartRecruiters("Acme1")
+    wanted, other = feed.fetch(make_client())
+    assert feed.site == "Acme careers" and wanted.company == "Acme"
+    assert (wanted.locations, wanted.workplace, wanted.employment) == (["Pune, MH, India"], "hybrid", "full_time")
+    assert wanted.description == "Spark" and other.description == ""
+
+
+def test_workable(web):
+    job = {
+        "title": "Data Engineer",
+        "shortcode": "ABC",
+        "url": "https://apply.workable.com/j/ABC",
+        "employment_type": "Contract",
+        "telecommuting": True,
+        "published_on": "2026-12-01",
+        "description": "<p>Hi</p>",
+        "locations": [{"city": "Dubai", "region": "Dubai", "country": "United Arab Emirates"}],
+    }
+    web.get(url__startswith="https://apply.workable.com/api/v1/widget/accounts/acme").respond(
+        200, json={"name": "Acme Ltd", "jobs": [job]}
+    )
+    [found] = Workable("acme").fetch(make_client())
+    assert (found.company, found.workplace, found.employment) == ("Acme Ltd", "remote", "contract")
+    assert found.locations == ["Dubai, Dubai, United Arab Emirates"] and found.posted_at.year == 2026
+
+
+def test_recruitee(web):
+    job = {
+        "id": 7,
+        "title": "Data Engineer",
+        "careers_url": "https://acme.recruitee.com/o/de",
+        "city": "Utrecht",
+        "country_code": "NL",
+        "hybrid": True,
+        "on_site": True,
+        "employment_type_code": "fulltime_permanent",
+        "description": "<p>Hi</p>",
+        "requirements": "<p>SQL</p>",
+        "published_at": "2026-12-01 10:00:00 UTC",
+        "company_name": "Acme",
+    }
+    web.get("https://acme.recruitee.com/api/offers/").respond(200, json={"offers": [job]})
+    [found] = Recruitee("acme").fetch(make_client())
+    assert (found.locations, found.workplace, found.employment) == (["Utrecht, Netherlands"], "hybrid", "full_time")
+    assert found.description == "Hi\nSQL" and found.posted_at.hour == 10
+
+
+def test_arbeitnow_and_platsbanken(web):
+    job = {
+        "slug": "de-1",
+        "url": "https://www.arbeitnow.com/jobs/de-1",
+        "title": "Data Engineer",
+        "company_name": "Acme",
+        "description": "<p>Hi</p>",
+        "remote": False,
+        "location": "Berlin",
+        "job_types": ["Full Time"],
+        "created_at": 1785983902,
+    }
+    web.get("https://www.arbeitnow.com/api/job-board-api").mock(
+        side_effect=lambda r: httpx.Response(200, json={"data": [job] if r.url.params["page"] == "1" else []})
+    )
+    [found] = Arbeitnow().fetch(make_client())
+    assert (found.locations, found.workplace, found.employment) == (["Berlin"], "unstated", "full_time")
+
+    hit = {
+        "id": "9",
+        "headline": "Senior Dataingenjör",
+        "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/9",
+        "description": {"text": "Hej"},
+        "employer": {"name": "Acme AB"},
+        "workplace_address": {"municipality": "Malmö"},
+        "working_hours_type": {"label": "Heltid"},
+        "application_details": {"url": None},
+        "publication_date": "2026-12-01T00:00:00",
+    }
+    web.get(url__startswith="https://jobsearch.api.jobtechdev.se/search").respond(200, json={"hits": [hit]})
+    [found] = Platsbanken().fetch(make_client())
+    assert (found.locations, found.employment, found.apply_url) == (["Malmö, Sweden"], "full_time", hit["webpage_url"])
+
+
+def test_boards_found_automatically_skip_the_chosen_ones(tmp_path):
+    chosen = load_companies()[0]
+    (tmp_path / "boards.txt").write_text(f"{chosen.source} {chosen.board}\nworkable acme-data\n")
+    [feed] = load_boards(tmp_path / "boards.txt")
+    assert (feed.name, feed.company, feed.found, chosen.found) == ("workable:acme-data", "Acme Data", True, False)
+
+
+def test_board_names_come_from_addresses():
+    line = (
+        'io,greenhouse,boards)/{0}/jobs 2026 {{"url": "https://boards.greenhouse.io/{0}/jobs/1?x=1", "status": "200"}}'
+    )
+    lines = [line.format(name) for name in ("Acme", "acme", "embed", "acme-demo", "robots.txt")]
+    assert boards_in("greenhouse", [*lines, "io,other)/x"]) == {"acme"}

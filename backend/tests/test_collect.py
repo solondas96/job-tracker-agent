@@ -1,12 +1,15 @@
 """The daily run, with made-up feeds in place of real ones."""
 
+import time
+from datetime import UTC, datetime, timedelta
+
 import httpx
 import pytest
 import respx
 
 from app.collector import http
 from app.collector.http import FeedError, make_client
-from app.collector.run import collect, load_previous
+from app.collector.run import collect, is_due, load_previous
 from app.collector.sources.base import RawPosting
 from app.site_data import SiteData
 
@@ -233,3 +236,45 @@ def test_only_a_missing_file_counts_as_a_first_run(monkeypatch, tmp_path):
 )
 def test_salary_in_dollars(pay, expected):
     assert run(None, FakeFeed("jobicy", [raw(**pay)])).jobs[0].salary_usd_year == expected
+
+
+def boards(count, **kwargs):
+    return [FakeFeed(f"workable:b{i}", [], employer=True, found=True, **kwargs) for i in range(count)]
+
+
+def test_found_boards_are_read_weekly_or_daily_while_they_have_jobs():
+    quiet = boards(70)
+    busy = FakeFeed("workable:busy", [raw()], employer=True, found=True)
+    first = run(None, busy, *quiet)
+    [group] = first.boards
+    assert (group.total, group.checked, group.with_jobs, len(first.feeds)) == (71, 71, 1, 1)
+    second = run(first, busy, *quiet)
+    assert 1 < second.boards[0].checked < 30 and second.runs[0].closed_jobs == 0
+    start = datetime(2027, 1, 1, tzinfo=UTC)
+    assert all(sum(is_due(f, set(), start + timedelta(days=d)) for d in range(7)) == 1 for f in quiet)
+
+
+def test_a_found_board_that_closed_loses_its_jobs_after_three_checks():
+    data = run(None, FakeFeed("workable:x", [raw()], found=True), FakeFeed("jobicy", []))
+    gone = FakeFeed("workable:x", [], found=True, error=FeedError("HTTP 404", 404))
+    counts = []
+    for _ in range(3):
+        data = run(data, gone, FakeFeed("jobicy", []))
+        counts.append((len(data.jobs), data.runs[0].status))
+    assert counts == [(1, "ok"), (1, "ok"), (0, "ok")]
+
+
+def test_a_few_broken_found_boards_are_no_alarm_but_many_are():
+    broken = boards(3, error=FeedError("HTTP 500", 500))
+    named = FakeFeed("jobicy", [raw()])
+    data = run(None, named, *broken, *boards(90))
+    assert (data.runs[0].status, data.boards[0].failed) == ("ok", 3)
+    assert run(None, named, *broken, *boards(5)).runs[0].status == "partial"
+
+
+def test_thousands_of_jobs_are_matched_quickly():
+    many = [raw(str(i), company=f"Company {i}") for i in range(4000)]
+    first = run(None, FakeFeed("himalayas", many))
+    began = time.monotonic()
+    assert run(first, FakeFeed("himalayas", many)).runs[0].new_jobs == 0
+    assert time.monotonic() - began < 15
