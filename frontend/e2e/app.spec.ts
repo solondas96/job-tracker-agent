@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 
 const row = (page: Page, title: string, company: string) =>
   page.locator('li.job').filter({ hasText: title }).filter({ hasText: company })
@@ -272,6 +272,52 @@ test('a backup brings the tracker back in an empty browser', async ({ page, brow
   await empty.getByRole('link', { name: /^Tracker/ }).click()
   await expect(empty.getByLabel(`Status of ${architect}`)).toHaveValue('saved')
   await other.close()
+})
+
+test('notes kept in a private repository appear on another device', async ({ page, browser, baseURL }, info) => {
+  let file = '', version = 0
+  const github = async (route: Route) => {
+    const { url, method, body } = { url: route.request().url(), method: route.request().method(), body: route.request().postData() }
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+    const answer = (json: unknown, status = 200) => route.fulfill({ status, headers, json })
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (!url.includes('/contents/')) return answer({ private: true })
+    if (method !== 'PUT') return file ? answer({ sha: `v${version}`, content: file, encoding: 'base64' }) : answer({}, 404)
+    const { sha, content } = JSON.parse(body!)
+    if (sha !== (file ? `v${version}` : undefined)) return answer({}, 409)
+    file = content
+    version++
+    return answer({})
+  }
+  const refused: string[] = []
+  page.on('console', (m) => { if (m.text().includes('Content Security Policy')) refused.push(m.text()) })
+  const connect = async (on: Page) => {
+    await on.getByRole('link', { name: 'Settings' }).click()
+    await on.getByLabel('Repository').fill('solon/upstream-notes')
+    await on.getByLabel('Key', { exact: true }).fill('github_pat_abc')
+    if (process.env.SHOTS && on === page) await on.screenshot({ path: `${process.env.SHOTS}/connect-${info.project.name}.png`, fullPage: true })
+    await on.getByRole('button', { name: 'Connect', exact: true }).click()
+    await expect(on.getByText('Saved on GitHub')).toBeVisible()
+  }
+  await page.route('https://api.github.com/**', github)
+  await save(page).click()
+  await connect(page)
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/connected-${info.project.name}.png` })
+
+  const other = await browser.newContext({ baseURL, viewport: page.viewportSize() })
+  const phone = await other.newPage()
+  await phone.route('https://api.github.com/**', github)
+  await phone.goto('')
+  await connect(phone)
+  await phone.getByRole('link', { name: 'Tracker' }).click()
+  await phone.getByLabel('Status of Senior Data Architect at Contoso').selectOption('applied')
+  await expect.poll(() => version).toBe(2)
+
+  await page.reload()
+  await page.getByRole('link', { name: 'Tracker' }).click()
+  await expect(page.getByLabel('Status of Senior Data Architect at Contoso')).toHaveValue('applied')
+  await other.close()
+  expect(refused).toEqual([])
 })
 
 test('a tracked job stays after the employer takes it down', async ({ page }) => {

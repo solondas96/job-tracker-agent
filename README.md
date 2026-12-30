@@ -78,7 +78,7 @@ Open **Settings**, then **Match to you**, and choose your CV, a PDF or a Word fi
 of experience it finds. Correct them, or tick your skills without a CV, and choose the roles and levels you want.
 
 The CV is read inside your browser. It is not sent anywhere and not stored. Only the skills, years, roles and levels you see on that
-screen are kept, in this browser.
+screen are kept, with your notes.
 
 Every job then gets a score out of 100, and "best matches" in Today and Browse means the highest score.
 
@@ -116,7 +116,7 @@ government's [register of licensed sponsors](https://www.gov.uk/government/publi
 year. It appears only when at least 5 of them state pay, and counts the top of each range.
 
 **India or Dubai**, opened from Settings or from a job that states its pay, compares two salaries by what they leave after tax and rent
-and what that buys. Leave the Dubai salary empty to see what you would need there. What you type stays in this browser.
+and what that buys. Leave the Dubai salary empty to see what you would need there. What you type is kept with your notes.
 
 - Tax in India: the new regime for 2026-27, for a resident with only a salary. Provident fund is left out. The UAE has no tax on salaries.
 - Prices: World Bank price levels for 2025, India 22 and the UAE 69 where the United States is 100. They are averages for whole countries.
@@ -144,11 +144,25 @@ Open a job to see who can apply and why the app thinks so, then follow it in the
 
 The jobs in these pictures are made up.
 
-**Your notes.** The job list is public, but your notes, skills and settings are kept only in your browser. Clearing the browser's
-data deletes them, and Safari does that by itself after 7 days without a visit, so download a backup from Settings.
+**Your notes.** The job list is public, but your notes, skills and settings are not. They are kept in your browser and, once you connect it,
+in a private GitHub repository that only you can open. Without that, clearing the browser's data deletes them, and Safari does so by itself
+after 7 days without a visit.
+
+To connect, open Settings, then **Your notes**, once in each browser:
+
+1. The first time, [make a private repository](https://github.com/new?name=upstream-notes&visibility=private) called `upstream-notes`.
+2. Press **Make a key on GitHub**. Under Repository access choose **Only select repositories** and that repository, then generate the token.
+3. Paste the key and press **Connect**. A password manager can keep it for the next browser.
+
+Changes are saved within a few seconds and read again whenever you come back to the app. When two devices changed the same job, the later
+change wins, and GitHub keeps every earlier version of `upstream.json`. Without a connection, changes wait in the browser and Settings says so.
+Upstream refuses a public repository. The key is kept in the browser and sent only to GitHub. It lasts at most a year, and you can cancel it
+at any time under [your keys](https://github.com/settings/personal-access-tokens). The CV itself is never stored.
+
+You can still download a backup file in Settings.
 
 **As an app.** On an iPhone, choose Share, then Add to Home Screen. In Safari on a Mac, choose File, then Add to Dock. The
-installed app keeps its own notes, so download a backup in the browser first and restore it in the app.
+installed app starts empty, so connect it to your notes too.
 
 ## How it works
 
@@ -214,6 +228,7 @@ Publishing gets a second try when GitHub does not find the new files at once. If
 | The skills it looks for, in postings and in a CV | `backend/app/matching/skills.py`. Then run `uv run python -m app.matching.skills ../frontend/src/data/skills.json` and add new names to `SKILL_GROUPS` in `match.ts` |
 | How a job is scored, and which tools count as similar | `frontend/src/data/match.ts` |
 | How skills and years are read from a CV | `frontend/src/data/cv.ts` |
+| How notes are saved to the private repository, and which change wins | `frontend/src/data/sync.ts`, and `merge` in `storage.ts` |
 | Company career sites read every day | `backend/app/companies.yaml` (the name in the address of their page on Greenhouse, Lever, Ashby, SmartRecruiters, Workable or Recruitee) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |
