@@ -29,6 +29,7 @@ from app.matching.roles import match_role
         ("Senior Analytics Engineer", "analytics_engineer", "senior"),
         ("Principal Data Engineer", "data_engineer", "principal"),
         ("Junior Data Engineer", "data_engineer", "junior"),
+        ("Staff Data Engineer, Data and AI, Customer Data Platform", "ai_data", "staff"),
         ("Data Engineer Intern", "data_engineer", "junior"),
         ("Senior Associate, Data Engineer", "data_engineer", "senior"),
         ("Engineering Manager - Data Platform", "data_platform", "manager"),

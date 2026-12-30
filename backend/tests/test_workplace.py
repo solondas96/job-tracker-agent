@@ -15,6 +15,8 @@ from app.matching.workplace import (
         ("remote", "Build pipelines.", "remote"),
         ("remote", "You will be in our office 3 days a week.", "hybrid"),
         ("remote", "Teams meet at the office 2 days per quarter.", "remote"),
+        ("remote", "We are a remote-first, but not remote-only company.", "remote"),
+        ("remote", "Three days a week in the office, or remotely within the US.", "remote"),
         ("remote", "We embrace a hybrid work model.", "remote"),
         ("remote", "This role is hybrid from the Amsterdam area.", "hybrid"),
         ("remote", "Work from our office on a hybrid schedule or remotely.", "remote"),

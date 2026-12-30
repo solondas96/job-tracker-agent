@@ -19,7 +19,7 @@ ROLE = r"\b(?:this|the|our) (?:[\w-]+ ){0,3}?(?:role|position|job|opportunity)\b
 FULL_WEEK = re.compile(
     r"\b(5|five)\+?\s*(days?|x)\b[^.;\n]{0,25}\b(in|at|from|on)[- ]?(the |our |your |an )?[\w ]{0,15}?(office|site|on-?site|person)\b"
     rf"|{ROLE}\b(on[- ]?site|in[- ]office|in[- ]person|office[- ]based)\b"
-    r"|\bnot (a |eligible for )?remote\b|\bremote (work )?is not\b|#LI-on-?site\b",
+    r"|\bnot (a |eligible for )?remote\b(?![- ]only)|\bremote (work )?is not\b|#LI-on-?site\b",
     re.I,
 )
 SOME_DAYS = re.compile(
@@ -34,7 +34,7 @@ HYBRID_COMPANY = re.compile(
     r"\bhybrid (setup|work\w*|schedule|model|policy|arrangement|environment)\b|#LI-hybrid\b", re.I
 )
 REMOTE_TEXT = re.compile(
-    rf"{ROLE}(?<!not )\b(fully |100% )?remote\b|\b(fully|100%|completely)[- ]remote\b|\bremote (role|position|job)\b|#LI-remote\b",
+    rf"{ROLE}(?<!not )\b(fully |100% )?remote\b|\b(fully|100%|completely)[- ]remote\b|\bremote (role|position|job)\b|\bor (work )?remotely\b|#LI-remote\b",
     re.I,
 )
 
