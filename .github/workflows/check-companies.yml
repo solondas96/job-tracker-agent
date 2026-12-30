@@ -8,7 +8,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { matrix: { seed: [2, 3] } }
+    strategy: { matrix: { seed: [4, 5] } }
     defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v6

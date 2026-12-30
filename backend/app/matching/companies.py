@@ -20,6 +20,11 @@ NOT_ABOUT = rx(
     r"|equal|employer|discriminat\w*|regardless|accommodation|disabilit\w+|benefits|salary|compensation|visa|sponsor\w*|remote(?:ly)?|hybrid|on-?site|this job|responsib\w+|report(?:s|ing)? to"
     r"|privacy|gdpr|cookies?|scam\w*|fraud\w*|recruiters?|agenc(?:y|ies)|wir suchen|söker|ansökn\w+|du|dig|din|tjänsten|rollen|bewerb\w*|at the (?:heart|core) of (?:everything|what))\b|https?:|www\.|@|\?$"
 )
+# True of any company, or about one team in it.
+EMPTY = rx(
+    r"\bdata(?: \w+)? teams?\b|\bplatform team\b|\bteam at\b|\bdata is\b|\b(?:metrics?|data)[- ]driven company\b|\bbelieves? (?:that|in)\b|^welcome to\b|\bpeople matter\b|\bhere to\b"
+    r"|\binside \w+|\bambition\b|\bserve and connect\b"
+)
 SAYS = (
     r"(?:is|are|was|provides?|builds?|helps?|makes?|offers?|develops?|operates?|enables?|powers?|creates?|delivers?|serves?|connects?|runs?|designs?|brings?|gives?|combines?|specializ\w+|specialis\w+"
     r"|empowers?|supports?|works?|leads?|transforms?|exists?|partners?|ist|sind|bietet|entwickel\w+|är|erbjuder|utvecklar)"
@@ -37,7 +42,7 @@ SIZE = rx(
     rf"|\b(?:team|workforce|company|staff) of (?:(?:over|about|around|more than|nearly|approximately|~) ?)?({NUMBER})(k)?\b(?!\s*(?:years|%))"
 )
 NOT_SIZE = rx(
-    r"\b(?:clients?|customers?|serving|companies with|organi[sz]ations with|businesses with|employers? with|plans? for|fewer than|less than|per|department|each|groups? of)\b"
+    r"\b(?:clients?|customers?|serving|companies with|organi[sz]ations with|businesses with|employers? with|plans? for|fewer than|less than|per|department|each|groups? of|cent(?:er|re)s? in|zentrum|office in)\b"
 )
 FUNDING = rx(
     r"\bseries [a-h]\b(?!\w)|\braised (?:over |more than |about |a total of |nearly )?(?:US)?[$€£]\s?\d|[$€£]\s?\d[\d.,]*\s?(?:m|mn|million|b|bn|billion)\b[^.;\n]{0,30}\b(?:in funding|funding|raised|investment|valuation)"
@@ -79,6 +84,7 @@ def opening(lines: list[str], company: str, trusted: bool) -> str:
     for line in lines:
         for sentence in sentences(line):
             good = len(sentence.split()) >= (3 if kept else 6) and not NOT_ABOUT.search(sentence)
+            good = good and (bool(kept) or not EMPTY.search(sentence))
             if not kept and not (
                 good
                 and (
