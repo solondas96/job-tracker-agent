@@ -20,9 +20,10 @@ const only = process.env.ONLY && new RegExp(process.env.ONLY)
 const results = []
 const noise = []
 page.on('pageerror', (e) => noise.push(`${step}: PAGE ERROR ${e.message}`))
-page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) noise.push(`${step}: console ${m.type()} ${m.text().slice(0, 200)}`) })
+page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/status of 404/.test(m.text())) noise.push(`${step}: console ${m.type()} ${m.text().slice(0, 200)}`) })
 page.on('requestfailed', (r) => noise.push(`${step}: failed ${r.url().slice(0, 150)} ${r.failure()?.errorText}`))
-page.on('response', (r) => { if (r.status() >= 400) noise.push(`${step}: HTTP ${r.status()} ${r.url().slice(0, 150)}`) })
+// GitHub Pages answers every address but the first with its 404 page, which is the app. That is expected.
+page.on('response', (r) => { if (r.status() >= 400 && !(r.status() === 404 && r.request().isNavigationRequest())) noise.push(`${step}: HTTP ${r.status()} ${r.url().slice(0, 150)}`) })
 page.on('dialog', (d) => d.accept())
 
 const shoot = async (name) => { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/${tag}-${name}.jpg`, type: 'jpeg', quality: 55, scale: 'css' }) }
@@ -65,6 +66,22 @@ const senior = (j) => SENIOR.includes(j.level)
 const usual = jobs.filter((j) => mine(j) && senior(j))
 console.log(`DATA jobs=${jobs.length} open-to-India=${jobs.filter((j) => mine(j)).length} senior=${usual.length} checked=${data.runs[0].started_at} history=${data.history?.length} companies=${data.companies?.length} rates=${JSON.stringify(data.rates)} bytes=${JSON.stringify(data).length}`)
 
+{
+  const same = new Map(); for (const j of jobs) { const k = `${j.company} | ${j.title}`; same.set(k, [...(same.get(k) ?? []), j]) }
+  const usualSame = new Map(); for (const j of usual) { const k = `${j.company} | ${j.title}`; usualSame.set(k, (usualSame.get(k) ?? 0) + 1) }
+  const top = (m, size) => [...m].map(([k, v]) => [k, size(v)]).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1])
+  const all = top(same, (v) => v.length), own = top(usualSame, (v) => v)
+  console.log(`DATA same company and title: ${all.reduce((n, [, c]) => n + c - 1, 0)} repeats among all, ${own.reduce((n, [, c]) => n + c - 1, 0)} among ${usual.length} usual: ${own.slice(0, 6).map(([k, n]) => `${k} x${n}`).join('; ')}`)
+  const old = (j) => (Date.now() - Date.parse(j.posted_at ?? j.first_seen_at)) / 864e5
+  console.log(`DATA usual jobs older than 30, 90, 180, 365 days: ${[30, 90, 180, 365].map((d) => usual.filter((j) => old(j) > d).length)}; no pay stated ${jobs.filter((j) => !(j.salary_min || j.salary_max || j.salary_text)).length}`)
+  const says = (w) => usual.filter((j) => `${j.title} ${j.company} ${j.skills.join(' ')} ${j.location_text}`.toLowerCase().includes(w))
+  for (const [a, b] of [['bangalore', 'bengaluru'], ['gurgaon', 'gurugram'], ['bombay', 'mumbai']]) console.log(`DATA ${a} ${says(a).length}, ${b} ${says(b).length}, either ${new Set([...says(a), ...says(b)]).size}`)
+}
+if (ENGINE === 'chromium' && !phone) await test('Apply links still lead somewhere (40 of them)', async () => {
+  const pick = Array.from({ length: 40 }, (_, i) => usual[Math.floor((i * usual.length) / 40)]).filter(Boolean); const dead = [], other = []
+  await Promise.all(pick.map(async (j) => { const r = await fetch(j.apply_url, { redirect: 'follow', signal: AbortSignal.timeout(15_000) }).catch((e) => ({ status: e.name })); if ([404, 410].includes(r.status)) dead.push(j.apply_url); else if (r.status !== 200) other.push(`${r.status} ${new URL(j.apply_url).host}`) }))
+  check(!dead.length, `${dead.length} gone: ${dead.slice(0, 5).join(', ')}`); return `none gone; not a plain yes: ${other.join(', ') || 'none'}`
+})
 await test('Today opens', async () => {
   const began = Date.now(); await go(''); const ms = Date.now() - began
   equal(await h1(), 'Today', 'title'); await shoot('today')

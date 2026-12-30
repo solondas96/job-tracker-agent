@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { convertedPay, factsOf, localHours, money, otherSkills } from '../data/facts'
@@ -44,7 +44,7 @@ export function KeyFacts({ job, data }: { job: Job; data: SiteData }) {
 }
 
 export function Fact({ name, value, tone = '', source, children }: { name: string; value: string; tone?: string; source?: string; children?: ReactNode }) {
-  const empty = !value && !children
+  const empty = !value && !Children.toArray(children).length // an empty list counts as nothing too
   return (
     <div className="row fact">
       <dt>{name}</dt>

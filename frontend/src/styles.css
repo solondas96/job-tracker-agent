@@ -206,7 +206,7 @@ main { margin-left: var(--side); padding: 2.4rem var(--gutter) 7rem; transition:
 .view-bar option { color: var(--ink); background: var(--raised); }
 .view-bar .hint { flex-basis: 100%; margin: 0; }
 .search-row { display: flex; gap: .7rem; margin-top: .8rem; }
-.search { flex: 1; display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .9rem; border-radius: 99px; background: var(--fill-2); color: var(--quiet); transition: box-shadow .2s; }
+.search { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .9rem; border-radius: 99px; background: var(--fill-2); color: var(--quiet); transition: box-shadow .2s; }
 .search input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; color: var(--ink); font-size: 1.0625rem; outline: 0; }
 .search input::placeholder { color: var(--quiet); opacity: 1; }
 .search:focus-within { box-shadow: 0 0 0 3px var(--tint); }
@@ -542,7 +542,7 @@ blockquote { margin-top: .7rem; padding: .75rem 1rem; border-radius: 14px; backg
   .section-head .segmented { order: 3; }
   .view-bar .segmented button { padding: 0 .3rem; }
   .view-bar > select { flex: 1; min-width: 0; }
-  .filter-button span:not(.count) { position: absolute; clip-path: inset(50%); }
+  .filter-button span:not(.count) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
   .filter-button { padding: 0 .8rem; }
   .categories { grid-template-columns: repeat(2, 1fr); }
   .category { min-height: 78px; }
