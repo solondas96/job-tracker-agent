@@ -1,11 +1,12 @@
 // Presses through the live site in the real Safari, on a Mac or in an iPhone simulator, through Apple's own safaridriver.
 //   node clicktest/safari.mjs <address> <mac|iphone> <folder for screenshots>
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const [BASE, KIND, SHOTS] = process.argv.slice(2)
 mkdirSync(SHOTS, { recursive: true })
 const driver = spawn('safaridriver', ['-p', '4445'], { stdio: 'inherit' })
+driver.on('exit', (code, signal) => console.log(`start: safaridriver ended, ${code} ${signal}`))
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 await wait(2000)
 const call = async (method, path, body) => {
@@ -25,7 +26,9 @@ const named = (name) => press(`//button[normalize-space(.)="${name}" or @aria-la
 const type = async (value, text) => call('POST', `${s}/element/${await find(value)}/value`, { text })
 const text = (q) => js('return document.querySelector(arguments[0])?.innerText ?? ""', q)
 const go = async (p) => { await call('POST', `${s}/url`, { url: BASE + p }); await find('h1'); await wait(600) }
-const shoot = async (name) => writeFileSync(`${SHOTS}/safari-${KIND}-${name}.png`, Buffer.from(await call('GET', `${s}/screenshot`), 'base64'))
+// A picture of the whole screen, because safaridriver's own pictures of this page come out blank.
+const shoot = async (name) => { const to = `${SHOTS}/safari-${KIND}-${name}.png`; if (KIND === 'iphone') execFileSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', to]); else execFileSync('screencapture', ['-x', to]) }
+const own = async (name) => writeFileSync(`${SHOTS}/safari-${KIND}-own-${name}.png`, Buffer.from(await call('GET', `${s}/screenshot`), 'base64'))
 const check = (ok, what) => { if (!ok) throw new Error(what) }
 let bad = 0, n = 0
 const test = async (name, run) => {
@@ -39,7 +42,11 @@ const test = async (name, run) => {
 const count = async () => { await wait(500); return Number((await text('.section-head h2[role=status]')).replace(/\D/g, '')) }
 
 if (KIND === 'mac') await call('POST', `${s}/window/rect`, { width: 1280, height: 860 })
-await test('Today', async () => { await go(''); await js('window.__errors = []; addEventListener("error", (e) => __errors.push(e.message))'); await shoot('today'); return text('.lead') })
+await test('Today', async () => { await go(''); await js('window.__errors = []; addEventListener("error", (e) => __errors.push(e.message))'); await shoot('today'); await own('today'); return text('.lead') })
+await test('What Safari says it painted', async () => {
+  const state = await js(`const o = (q) => { const e = document.querySelector(q); const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [q, c.opacity, c.visibility, c.color, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' ') }; return [document.visibilityState, document.hasFocus(), innerWidth, innerHeight, o('.navigation'), o('.screen'), o('h1'), o('li.job'), document.getAnimations().map((a) => a.animationName + ' ' + a.playState + ' ' + a.currentTime).slice(0, 5).join('; ')].join(' | ')`)
+  await call('POST', `${s}/url`, { url: 'https://example.com/' }); await wait(800); await own('example'); await shoot('example'); await go(''); return state
+})
 await test('Today: Hybrid and back to All', async () => { await named('Hybrid'); await named('All') })
 await test('A shelf card opens its job, Close returns', async () => { await press('.shelf .card h3 a'); await find('dialog[open] h1'); await wait(500); await shoot('job'); const t = await text('dialog h1'); await named('Next job'); await named('Close'); check(!(await js('return document.querySelector("dialog")')), 'the job is still open'); return t })
 await test('Save a job, set Applied, write a note', async () => {
