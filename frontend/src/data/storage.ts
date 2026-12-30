@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import type { Job, Preferences, View } from './jobs'
+import type { Profile } from './match'
 
 /** Notes and settings stay in this browser. Nothing here is ever sent anywhere. */
 
@@ -108,14 +109,22 @@ const isView = (value: unknown): value is View =>
   && ['senior', 'all'].includes(value.level as string)
 export const view = store('job-tracker-view', DEFAULT_VIEW, isView)
 
+const NO_PROFILE: Profile = { skills: [], years: null, roles: ['data_engineer', 'data_architect', 'data_platform', 'ai_data'], levels: ['senior', 'lead', 'staff', 'principal', 'architect'] }
+const isTexts = (value: unknown) => Array.isArray(value) && value.every(isText)
+const isProfile = (value: unknown): value is Profile =>
+  isObject(value) && isTexts(value.skills) && isTexts(value.roles) && isTexts(value.levels)
+  && (value.years === null || (typeof value.years === 'number' && value.years >= 0))
+export const profile = store('job-tracker-profile', NO_PROFILE, isProfile)
+export const forgetProfile = () => profile.write(NO_PROFILE)
+
 export function makeBackup(): string {
-  return JSON.stringify({ app: 'job-tracker', version: 1, settings: preferences.read(), tracker: tracker.read() }, null, 2)
+  return JSON.stringify({ app: 'job-tracker', version: 1, settings: preferences.read(), profile: profile.read(), tracker: tracker.read() }, null, 2)
 }
 
 export const noteBackup = () => backedUp.write(new Date().toISOString())
 
-/** Adds a backup to what is here. Where both have the same job, the later change wins. Returns how many were taken. */
-export function restoreBackup(text: string): number {
+/** Adds a backup to what is here. Where both have the same job, the later change wins. Says what was taken. */
+export function restoreBackup(text: string): { jobs: number; skills: boolean } {
   const backup = parse(text)
   if (!isObject(backup) || backup.app !== 'job-tracker' || backup.version !== 1 || !isTracker(backup.tracker)) {
     throw new Error('This is not an Upstream backup, or it is damaged. Nothing was changed.')
@@ -125,5 +134,8 @@ export function restoreBackup(text: string): number {
     .filter(([id, entry]) => !current[id] || Date.parse(entry.updated_at) > Date.parse(current[id].updated_at))
   tracker.write({ ...current, ...Object.fromEntries(newer) })
   if (isPreferences(backup.settings) && !Object.keys(current).length) preferences.write(backup.settings)
-  return newer.length
+  // Backups from before the matching have no skills, and skills picked here are never replaced.
+  const skills = isProfile(backup.profile) && backup.profile.skills.length > 0 && !profile.read().skills.length
+  if (skills) profile.write(backup.profile as Profile)
+  return { jobs: newer.length, skills }
 }

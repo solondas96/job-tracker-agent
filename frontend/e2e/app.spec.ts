@@ -361,34 +361,97 @@ test('one press switches between light and dark, and the choice is kept', async 
   await expect(dark).not.toBeChecked()
 })
 
-test('screens look right', async ({ page }, info) => {
-  const { jobs } = await (await page.request.get('data/jobs.json')).json()
-  await page.evaluate((jobs) => {
-    const plan: [string, string, string][] = [
-      ['Contoso', 'interviewing', 'Second call went well. Send the lakehouse case study.'], ['Fabrikam', 'offer', 'Asked for a week to decide.'],
-      ['Kestrel Data', 'applied', ''], ['Cobalt Yard', 'applied', 'Referred by a former colleague.'], ['Relecloud', 'saved', ''],
-      ['Alpine Loop', 'saved', ''], ['Litware', 'saved', ''], ['Marigold', 'rejected', ''],
-    ]
-    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
-    localStorage.setItem('job-tracker-notes', JSON.stringify(Object.fromEntries(plan.map(([company, status, notes], i) => {
-      const job = jobs.find((j: { company: string }) => j.company === company)
-      return [job.id, {
-        status, notes, job, updated_at: new Date(Date.now() - i * 1000).toISOString(),
-        applied_on: status === 'saved' ? null : day(-6 - i), follow_up_on: company === 'Contoso' ? day(2) : null,
-      }]
-    }))))
-  }, jobs)
-  const shoot = async (name: string) => {
-    await page.waitForTimeout(700)
-    await info.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png` })
-  }
-  for (const scheme of ['light', 'dark'] as const) {
+const CV = `<h1>Asha Example</h1><p>asha.private@example.com, +91 98200 12345</p><p>Data engineer who builds pipelines in Python, SQL and PySpark on Google BigQuery.</p>
+  <h2>Experience</h2><h3>Senior Data Engineer, Acme</h3><p>Jan 2020 - Present</p><p>Orchestrated dbt models with Airflow.</p>
+  <h3>Data Engineer, Globex</h3><p>Jan 2017 - Dec 2019</p><h2>Education</h2><p>B.Tech, 2012 - 2016</p>`
+
+test('a CV is read in the browser, only its skills are kept, and jobs are scored', async ({ page, context }) => {
+  const maker = await context.newPage()
+  await maker.setContent(CV)
+  const pdf = await maker.pdf()
+  await maker.close()
+  const sent: string[] = []
+  page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith('http://localhost') || /asha/i.test(r.url())) sent.push(r.url()) })
+
+  await page.getByRole('link', { name: 'See how well each job fits you' }).click()
+  const pick = page.getByLabel('Choose your CV')
+  await pick.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Python') })
+  await expect(page.getByRole('alert')).toContainText('Choose a PDF or a Word file')
+  await pick.setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: pdf })
+  await expect(page.locator('.found')).toContainText('Found 6 skills')
+  const years = new Date().getFullYear() - 2017
+  await expect(page.getByLabel('Years in data work')).toHaveValue(String(new Date().getMonth() === 11 ? years + 1 : years))
+  const skill = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(skill('BigQuery')).toHaveAttribute('aria-pressed', 'true')
+  await expect(skill('Snowflake')).toHaveAttribute('aria-pressed', 'false')
+  await skill('Spark').click()
+  await skill('Terraform').click()
+  await page.getByLabel('Years in data work').fill('4')
+  await page.reload()
+  await expect(skill('Spark')).toHaveAttribute('aria-pressed', 'false')
+  await expect(skill('Terraform')).toHaveAttribute('aria-pressed', 'true')
+  expect(sent).toEqual([])
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/asha|globex|98200/i)
+
+  await page.getByRole('link', { name: 'Today' }).click()
+  await expect(page.getByRole('link', { name: 'See how well each job fits you' })).toHaveCount(0)
+  await expect(row(page, 'Senior Data Architect', 'Contoso')).toContainText('Too little detail to match')
+  // 3 of 3 must-haves, 4 of 5 years, the role and level, 1 of 2 nice to have.
+  await expect(row(page, 'Senior Data Engineer', 'Northwind')).toContainText('91% match')
+  await openJob(page, 'Senior Data Engineer')
+  const job = page.getByRole('dialog', { name: 'Job' })
+  await expect(job.getByText('91 out of 100')).toBeVisible()
+  await expect(job.getByText('Asks for 5, you have 4')).toBeVisible()
+  await expect(job.getByRole('list', { name: 'Missing, but optional' })).toHaveText('Kafka')
+
+  await page.goto('insights')
+  await expect(page.getByRole('region', { name: 'Skills to learn next' })).toContainText('No single skill')
+  await page.goto('match')
+  await skill('Airflow').click()
+  await skill('SQL').click()
+  await page.goto('insights')
+  await expect(page.getByRole('region', { name: 'Skills to learn next' }).getByRole('button', { name: /^Airflow/ })).toBeVisible()
+  await page.goto('match')
+  await page.getByRole('button', { name: 'Remove all of this' }).click()
+  await expect(skill('Python')).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(skill('Python')).toHaveAttribute('aria-pressed', 'true')
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`screens look right, ${scheme}`, async ({ page }, info) => {
+    const { jobs } = await (await page.request.get('data/jobs.json')).json()
+    await page.evaluate((jobs) => {
+      const plan: [string, string, string][] = [
+        ['Contoso', 'interviewing', 'Second call went well. Send the lakehouse case study.'], ['Fabrikam', 'offer', 'Asked for a week to decide.'],
+        ['Kestrel Data', 'applied', ''], ['Cobalt Yard', 'applied', 'Referred by a former colleague.'], ['Relecloud', 'saved', ''],
+        ['Alpine Loop', 'saved', ''], ['Litware', 'saved', ''], ['Marigold', 'rejected', ''],
+      ]
+      const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
+      localStorage.setItem('job-tracker-notes', JSON.stringify(Object.fromEntries(plan.map(([company, status, notes], i) => {
+        const job = jobs.find((j: { company: string }) => j.company === company)
+        return [job.id, {
+          status, notes, job, updated_at: new Date(Date.now() - i * 1000).toISOString(),
+          applied_on: status === 'saved' ? null : day(-6 - i), follow_up_on: company === 'Contoso' ? day(2) : null,
+        }]
+      }))))
+      localStorage.setItem('job-tracker-profile', JSON.stringify({
+        skills: ['Python', 'SQL', 'BigQuery', 'dbt', 'Airflow', 'Terraform', 'AWS', 'Git', 'Data modelling'], years: 9,
+        roles: ['data_engineer', 'data_architect', 'data_platform', 'ai_data'], levels: ['senior', 'lead', 'staff', 'principal', 'architect'],
+      }))
+    }, jobs)
+    const shoot = async (name: string) => {
+      await page.waitForTimeout(700)
+      await info.attach(name, { body: await page.screenshot(), contentType: 'image/png' })
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${name}.png` })
+    }
     await page.emulateMedia({ colorScheme: scheme })
     await page.goto('')
     await openJob(page, 'Senior Data Engineer')
     await shoot(`job-${scheme}`)
-    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings']]) {
+    await page.getByRole('heading', { name: 'Match to you' }).evaluate((e) => e.scrollIntoView())
+    await shoot(`job-match-${scheme}`)
+    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings'], ['match', 'match']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await shoot(`${name}-${scheme}`)
@@ -396,5 +459,5 @@ test('screens look right', async ({ page }, info) => {
     await page.goto('jobs')
     await page.getByRole('button', { name: 'Filters' }).click()
     await shoot(`filters-${scheme}`)
-  }
-})
+  })
+}

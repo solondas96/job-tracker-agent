@@ -9,6 +9,7 @@ import { ago, kindOf, labelText, LEVELS, ROLES, salary, SOURCES, STATUSES } from
 import { Artwork } from './Artwork'
 import { Icon } from './Icon'
 import { JobLink } from './JobLink'
+import { MatchScore } from './JobMatch'
 
 export function CountryLabel({ job }: { job: Job }) {
   const names = useCountryNames()
@@ -95,7 +96,7 @@ export function JobRow({ job, ids }: { job: Job; ids: string[] }) {
       <div className="job-face">
         <Artwork company={job.company} />
         <div className="job-main">
-          <p className="when">{job.posted_at ? ago(job.posted_at) : 'New'}</p>
+          <p className="when">{job.posted_at ? ago(job.posted_at) : 'New'}<MatchScore job={job} /></p>
           <h3><JobLink id={job.id} ids={ids} className="cover">{job.title}</JobLink></h3>
           <p className="company"><strong>{job.company}</strong>{pay ? <span>{pay}</span> : null}</p>
           <CountryLabel job={job} />
@@ -120,6 +121,7 @@ export function JobCard({ job, ids }: { job: Job; ids: string[] }) {
       <h3><JobLink id={job.id} ids={ids} className="cover">{job.title}</JobLink></h3>
       <p>{job.company}</p>
       <p className="card-facts">{pay || job.skills.slice(0, 3).join(', ') || ROLES[job.role]}</p>
+      <p><MatchScore job={job} /></p>
       <div className="card-actions"><ApplyButton job={job} /><SaveButton job={job} /></div>
     </li>
   )

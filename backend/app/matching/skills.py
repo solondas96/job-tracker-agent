@@ -1,6 +1,11 @@
-"""Skills named in a posting: tools and ways of working, so jobs can be searched by tool without republishing the employer's text."""
+"""Skills named in a posting: tools and ways of working, so jobs can be searched by tool without republishing the employer's text.
 
+The screens look for the same skills in a CV: `python -m app.matching.skills ../frontend/src/data/skills.json` hands them this list."""
+
+import json
 import re
+import sys
+from pathlib import Path
 
 SKILLS = {
     "Python": r"python",
@@ -73,3 +78,7 @@ PATTERNS = {name: re.compile(rf"(?<![\w-])(?:{pattern})(?!\w)", re.I) for name, 
 
 def find_skills(text: str) -> list[str]:
     return [name for name, pattern in PATTERNS.items() if pattern.search(text)]
+
+
+if __name__ == "__main__":
+    Path(sys.argv[1]).write_text(json.dumps(SKILLS, indent=2) + "\n")

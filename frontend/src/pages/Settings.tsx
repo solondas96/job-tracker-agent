@@ -7,12 +7,13 @@ import { Problem } from '../components/Problem'
 import { Screen } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import type { Preferences, SiteData } from '../data/jobs'
-import { appearance, makeBackup, noteBackup, preferences, restoreBackup, useLastBackup, useTracker } from '../data/storage'
+import { appearance, makeBackup, noteBackup, preferences, profile, restoreBackup, useLastBackup, useTracker } from '../data/storage'
 import { dateTime } from '../format'
 
 export function Settings({ data }: { data: SiteData }) {
   const value = preferences.use()
   const look = appearance.use()
+  const skills = profile.use().skills.length
   const [error, setError] = useState<Error | null>(null)
   const edit = (change: Partial<Preferences>) => {
     try {
@@ -41,6 +42,8 @@ export function Settings({ data }: { data: SiteData }) {
         </div>
         <p className="hint">Jobs open to the first country, or to anyone, come first. Jobs you could keep after moving get an extra mark.</p>
         {error ? <Problem error={error} /> : null}
+        <h2>Match to you</h2>
+        <div className="group"><Link className="row link" to="/match"><div>Your CV, skills and the work you want</div><span className="hint">{skills ? `${skills} ${skills === 1 ? 'skill' : 'skills'}` : 'Not set'}</span><Icon name="right" size={18} /></Link></div>
         <h2>Appearance</h2>
         <Segmented label="Appearance" value={look} onChange={(next) => { try { appearance.write(next) } catch (problem) { setError(problem as Error) } }}
           options={[{ value: 'system', name: 'Automatic' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }]} />
@@ -53,7 +56,7 @@ export function Settings({ data }: { data: SiteData }) {
 }
 
 function Backup() {
-  const count = Object.keys(useTracker()).length
+  const count = Object.keys(useTracker()).length + profile.use().skills.length
   const last = useLastBackup()
   const [result, setResult] = useState<string | Error>('')
 
@@ -71,7 +74,8 @@ function Backup() {
     if (!file) return
     try {
       const taken = restoreBackup(await file.text())
-      setResult(taken ? `Restored ${taken === 1 ? '1 job' : `${taken} jobs`}` : 'Everything in this backup is already here')
+      const parts = [taken.jobs ? (taken.jobs === 1 ? '1 job' : `${taken.jobs} jobs`) : '', taken.skills ? 'your skills' : ''].filter(Boolean)
+      setResult(parts.length ? `Restored ${parts.join(' and ')}` : 'Everything in this backup is already here')
     } catch (problem) {
       setResult(problem as Error)
     }
@@ -82,8 +86,8 @@ function Backup() {
     <section className="backup">
       <h2>Your notes</h2>
       <p>
-        Your tracker is kept only in this browser. Clearing the browser&rsquo;s data deletes it, and Safari does that by itself
-        after 7 days without a visit. Download a backup to keep it safe, or to move it to another device.
+        Your tracker and your skills are kept only in this browser. Clearing the browser&rsquo;s data deletes them, and Safari does that by itself
+        after 7 days without a visit. Download a backup to keep them safe, or to move them to another device.
       </p>
       <p className="hint">{last ? `Last backup: ${dateTime(last)}` : 'No backup yet'}</p>
       <div className="form-actions">

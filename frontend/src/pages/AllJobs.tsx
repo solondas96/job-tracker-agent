@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet'
 import { ViewBar } from '../components/ViewBar'
 import { useCountryNames } from '../data/hooks'
 import { countJobs, EVERYTHING, type Filters, findJobs, type Label, NO_FILTERS, type SiteData, type Source, type View, type Workplace } from '../data/jobs'
-import { preferences, view as stored } from '../data/storage'
+import { preferences, profile, view as stored } from '../data/storage'
 import { HOSTS, labelText, LEVELS, ROLES, SOURCES, WORKPLACES } from '../format'
 
 const ALL_SOURCES = Object.keys(SOURCES) as Source[]
@@ -30,6 +30,7 @@ const ROLE_ORDER = Object.keys(ROLES) as (keyof typeof ROLES)[]
 export function AllJobs({ data }: { data: SiteData }) {
   const where = preferences.use()
   const remembered = stored.use()
+  const mine = profile.use()
   const [params, setParams] = useSearchParams()
   // Coming from a chart, the jobs must be the ones that were counted there.
   const every = params.has('every')
@@ -103,8 +104,7 @@ export function AllJobs({ data }: { data: SiteData }) {
     relocationHelp: params.has('relocation'),
     sort: params.get('sort') === 'newest' ? 'newest' : 'best',
   }
-  const find = (change: Partial<View> = {}) => findJobs(data.jobs, where, filters, { ...view, ...change })
-  const jobs = find()
+  const jobs = findJobs(data.jobs, where, filters, view, mine)
   const count = jobs.length === 1 ? '1 job' : `${jobs.length.toLocaleString()} jobs`
   const roles = params.getAll('role')
   const everything = findJobs(data.jobs, where, every ? { ...filters, roles: [] } : NO_FILTERS, view)

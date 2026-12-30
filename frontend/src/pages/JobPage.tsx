@@ -5,6 +5,7 @@ import { colorsOf } from '../colors'
 import { Artwork } from '../components/Artwork'
 import { Icon } from '../components/Icon'
 import { KeyFacts, Skills } from '../components/JobFacts'
+import { JobMatch } from '../components/JobMatch'
 import { CountryLabel, SourceLinks } from '../components/JobRow'
 import { Problem } from '../components/Problem'
 import { useCountryNames } from '../data/hooks'
@@ -70,6 +71,7 @@ export function JobPage({ data, id, close, previous, next }: Props) {
         ) : null}
       </header>
       <Tracking job={job} />
+      <JobMatch job={job} />
       <KeyFacts job={job} rates={data.rates} />
       <section>
         <h2>Who can apply</h2>

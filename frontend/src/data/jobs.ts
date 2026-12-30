@@ -1,3 +1,4 @@
+import { type Profile, rankOf } from './match'
 import type { components } from './schema'
 
 type Schemas = components['schemas']
@@ -70,9 +71,12 @@ function prepare(job: Job) {
 /** The same choice as findJobs, without the work of sorting. */
 export const countJobs = (...args: Parameters<typeof filterJobs>) => filterJobs(...args).length
 
-export function findJobs(...args: Parameters<typeof filterJobs>): Job[] {
+/** Best first means what fits the reader, once their skills are known, and then what is a good job for anyone. */
+export function findJobs(jobs: Job[], where: Preferences, filters: Filters, view?: View, profile?: Profile): Job[] {
   const newest = (a: Job, b: Job) => prepare(b).age - prepare(a).age || a.id.localeCompare(b.id)
-  return filterJobs(...args).sort((a, b) => (args[2].sort === 'best' && b.score - a.score) || newest(a, b))
+  const fit = (a: Job, b: Job) => (profile?.skills.length ? rankOf(b, profile) - rankOf(a, profile) : 0)
+  return filterJobs(jobs, where, filters, view)
+    .sort((a, b) => (filters.sort === 'best' && (fit(a, b) || b.score - a.score)) || newest(a, b))
 }
 
 function filterJobs(jobs: Job[], where: Preferences, filters: Filters, view: View = EVERYTHING): Job[] {
