@@ -3,7 +3,7 @@
 import httpx
 
 from app.collector.http import FeedError, get_json
-from app.collector.sources.base import RawPosting, from_iso, to_int
+from app.collector.sources.base import RawPosting, from_iso, text_for, to_int
 from app.matching.text import html_to_text
 from app.matching.workplace import named_employment
 
@@ -14,7 +14,7 @@ MAX_PAGES = 60
 class Jobicy:
     source = name = "jobicy"
     site = "Jobicy"
-    from_employer = False
+    from_employer = found = False
     complete = False
 
     def fetch(self, client: httpx.Client) -> list[RawPosting]:
@@ -39,7 +39,7 @@ class Jobicy:
             apply_url=job["url"],
             title=html_to_text(job["jobTitle"]),
             company=html_to_text(job["companyName"]),
-            description=html_to_text(job.get("jobDescription") or job.get("jobExcerpt") or ""),
+            description=text_for(html_to_text(job["jobTitle"]), job.get("jobDescription") or job.get("jobExcerpt")),
             locations=[", ".join(geo) if isinstance(geo, list) else geo],
             employment=named_employment(" ".join(kind) if isinstance(kind, list) else kind),
             posted_at=from_iso(job.get("pubDate")),

@@ -7,6 +7,28 @@ export type paths = Record<string, never>;
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BoardGroup
+         * @description Company boards found automatically, counted per hiring site. Those without data jobs have no Feed.
+         */
+        BoardGroup: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "himalayas" | "jobicy" | "arbeitnow" | "platsbanken" | "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workable" | "recruitee";
+            /** Total */
+            total: number;
+            /**
+             * Checked
+             * @description How many were due in the last run. Each is read at least once a week
+             */
+            checked: number;
+            /** Failed */
+            failed: number;
+            /** With Jobs */
+            with_jobs: number;
+        };
         /** Country */
         Country: {
             /** Code */
@@ -20,9 +42,15 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "himalayas" | "jobicy" | "greenhouse" | "lever" | "ashby";
+            source: "himalayas" | "jobicy" | "arbeitnow" | "platsbanken" | "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workable" | "recruitee";
             /** Feed */
             feed: string;
+            /**
+             * Found
+             * @description A company board found automatically
+             * @default false
+             */
+            found: boolean;
             /**
              * Status
              * @enum {string}
@@ -130,7 +158,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "himalayas" | "jobicy" | "greenhouse" | "lever" | "ashby";
+            source: "himalayas" | "jobicy" | "arbeitnow" | "platsbanken" | "greenhouse" | "lever" | "ashby" | "smartrecruiters" | "workable" | "recruitee";
             /** Feed */
             feed: string;
             /** External Id */
@@ -175,6 +203,11 @@ export interface components {
             runs: components["schemas"]["Run"][];
             /** Feeds */
             feeds: components["schemas"]["Feed"][];
+            /**
+             * Boards
+             * @default []
+             */
+            boards: components["schemas"]["BoardGroup"][];
             /** Countries */
             countries: components["schemas"]["Country"][];
             /** Jobs */

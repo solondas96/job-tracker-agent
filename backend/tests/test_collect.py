@@ -12,9 +12,10 @@ from app.site_data import SiteData
 
 
 class FakeFeed:
-    def __init__(self, name, postings, *, employer=False, complete=True, closed=(), error=None):
+    def __init__(self, name, postings, *, employer=False, complete=True, closed=(), error=None, found=False):
         self.name, self.source = name, name.split(":")[0]
         self.site, self.from_employer, self.complete = name.title(), employer, complete
+        self.found = found
         self.postings, self.closed, self.error = postings, set(closed), error
 
     def fetch(self, client):

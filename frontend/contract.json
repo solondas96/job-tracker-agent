@@ -7,6 +7,53 @@
   "paths": {},
   "components": {
     "schemas": {
+      "BoardGroup": {
+        "description": "Company boards found automatically, counted per hiring site. Those without data jobs have no Feed.",
+        "properties": {
+          "source": {
+            "enum": [
+              "himalayas",
+              "jobicy",
+              "arbeitnow",
+              "platsbanken",
+              "greenhouse",
+              "lever",
+              "ashby",
+              "smartrecruiters",
+              "workable",
+              "recruitee"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "checked": {
+            "description": "How many were due in the last run. Each is read at least once a week",
+            "title": "Checked",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "with_jobs": {
+            "title": "With Jobs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "total",
+          "checked",
+          "failed",
+          "with_jobs"
+        ],
+        "title": "BoardGroup",
+        "type": "object"
+      },
       "Country": {
         "properties": {
           "code": {
@@ -31,9 +78,14 @@
             "enum": [
               "himalayas",
               "jobicy",
+              "arbeitnow",
+              "platsbanken",
               "greenhouse",
               "lever",
-              "ashby"
+              "ashby",
+              "smartrecruiters",
+              "workable",
+              "recruitee"
             ],
             "title": "Source",
             "type": "string"
@@ -41,6 +93,12 @@
           "feed": {
             "title": "Feed",
             "type": "string"
+          },
+          "found": {
+            "default": false,
+            "description": "A company board found automatically",
+            "title": "Found",
+            "type": "boolean"
           },
           "status": {
             "enum": [
@@ -344,9 +402,14 @@
             "enum": [
               "himalayas",
               "jobicy",
+              "arbeitnow",
+              "platsbanken",
               "greenhouse",
               "lever",
-              "ashby"
+              "ashby",
+              "smartrecruiters",
+              "workable",
+              "recruitee"
             ],
             "title": "Source",
             "type": "string"
@@ -434,6 +497,14 @@
               "$ref": "#/components/schemas/Feed"
             },
             "title": "Feeds",
+            "type": "array"
+          },
+          "boards": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BoardGroup"
+            },
+            "title": "Boards",
             "type": "array"
           },
           "countries": {

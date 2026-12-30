@@ -13,6 +13,7 @@ class SeedFeed:
     def __init__(self, name, site, postings=(), error=None):
         self.name, self.site, self.source = name, site, name.split(":")[0]
         self.from_employer = self.complete = ":" in name
+        self.found = False
         self.postings, self.error = list(postings), error
 
     def fetch(self, client):

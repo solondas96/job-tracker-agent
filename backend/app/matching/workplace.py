@@ -75,14 +75,17 @@ def decide_workplace(stated: str, description: str) -> str:
 
 KINDS = [
     ("internship", re.compile(r"\bintern(ship)?s?\b|\bapprentice\w*|\bworking student\b|\bwerkstudent", re.I)),
-    ("part_time", re.compile(r"\bpart[- _]?time\b|\bteilzeit\b", re.I)),
+    ("part_time", re.compile(r"\bpart[- _]?time\b|\bteilzeit\b|\bdeltid\b", re.I)),
     (
         "contract",
         re.compile(r"\bcontract(or)?\b|\bfreelanc\w*|\btemporary\b|\btemp\b|\bfixed[- _]?term\b|\bb2b\b", re.I),
     ),
     (
         "full_time",
-        re.compile(r"\bfull[- _]?time\b|\bpermanent\b|\bregular\b|\bemployee\b|\bvollzeit\b|\bfestanstellung\b", re.I),
+        re.compile(
+            r"\bfull[- _]?time\b|\bpermanent\b|\bregular\b|\bemployee\b|\bvollzeit\b|\bheltid\b|\bfestanstellung\b",
+            re.I,
+        ),
     ),
 ]
 KIND = r"(full[- ]?time|part[- ]?time|contract(?:or)?|freelance|temporary|fixed[- ]term|permanent|internship)"
