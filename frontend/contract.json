@@ -199,6 +199,59 @@
         "title": "Feed",
         "type": "object"
       },
+      "Hours": {
+        "description": "Working hours the posting asks for, when they can be converted to another time zone.",
+        "properties": {
+          "zone": {
+            "description": "Such as Europe/Berlin",
+            "title": "Zone",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes after midnight in that zone",
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "overlap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hours that must overlap",
+            "title": "Overlap"
+          }
+        },
+        "required": [
+          "zone",
+          "start",
+          "end",
+          "overlap"
+        ],
+        "title": "Hours",
+        "type": "object"
+      },
       "Job": {
         "description": "One real-world opening. Several postings, one per site, can point at it.",
         "properties": {
@@ -302,11 +355,113 @@
             "type": "string"
           },
           "skills": {
+            "description": "Every skill named, wherever it stands",
             "items": {
               "type": "string"
             },
             "title": "Skills",
             "type": "array"
+          },
+          "must_skills": {
+            "default": [],
+            "description": "Those in the posting's list of requirements",
+            "items": {
+              "type": "string"
+            },
+            "title": "Must Skills",
+            "type": "array"
+          },
+          "nice_skills": {
+            "default": [],
+            "description": "Those named only as nice to have",
+            "items": {
+              "type": "string"
+            },
+            "title": "Nice Skills",
+            "type": "array"
+          },
+          "years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Lowest number of years of experience asked for",
+            "title": "Years"
+          },
+          "years_evidence": {
+            "default": "",
+            "title": "Years Evidence",
+            "type": "string"
+          },
+          "visa": {
+            "default": "unstated",
+            "enum": [
+              "offered",
+              "not_offered",
+              "unstated"
+            ],
+            "title": "Visa",
+            "type": "string"
+          },
+          "visa_evidence": {
+            "default": "",
+            "title": "Visa Evidence",
+            "type": "string"
+          },
+          "relocation": {
+            "default": "unstated",
+            "enum": [
+              "offered",
+              "not_offered",
+              "unstated"
+            ],
+            "title": "Relocation",
+            "type": "string"
+          },
+          "relocation_evidence": {
+            "default": "",
+            "title": "Relocation Evidence",
+            "type": "string"
+          },
+          "languages": {
+            "default": [],
+            "description": "Needed besides English",
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "mentions": {
+            "default": [],
+            "items": {
+              "enum": [
+                "degree",
+                "equity",
+                "paid_leave",
+                "travel",
+                "on_call"
+              ],
+              "type": "string"
+            },
+            "title": "Mentions",
+            "type": "array"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Hours"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "salary_min": {
             "anyOf": [
@@ -544,6 +699,15 @@
             },
             "title": "History",
             "type": "array"
+          },
+          "rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "default": {},
+            "description": "Units of each currency for one US dollar",
+            "title": "Rates",
+            "type": "object"
           },
           "countries": {
             "items": {

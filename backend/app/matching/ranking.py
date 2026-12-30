@@ -17,7 +17,7 @@ LEVEL_POINTS = {
 }
 WORKPLACE_POINTS = {"remote": 8, "hybrid": 2, "onsite": 0, "unstated": 0}
 
-# Rough rates, used only so salaries in different currencies can be filtered together.
+# US dollars for one unit. Used only when today's rates cannot be read, see app/collector/rates.py.
 USD_RATES = {
     "USD": 1.0,
     "EUR": 1.1,
@@ -54,12 +54,15 @@ PER_YEAR = {
 }
 
 
-def salary_usd_year(low: int | None, high: int | None, currency: str | None, period: str | None) -> int | None:
+def salary_usd_year(
+    low: int | None, high: int | None, currency: str | None, period: str | None, rates: dict[str, float]
+) -> int | None:
+    """`rates` are units of each currency for one US dollar."""
     amount = high or low
-    rate = USD_RATES.get((currency or "").upper())
-    if not amount or rate is None:
+    rate = rates.get((currency or "").upper())
+    if not amount or not rate:
         return None
-    value = round(amount * rate * PER_YEAR.get((period or "year").lower(), 1))
+    value = round(amount / rate * PER_YEAR.get((period or "year").lower(), 1))
     # Mislabelled periods give absurd numbers. No figure is better than a wrong one.
     return value if 3_000 <= value <= 2_000_000 else None
 

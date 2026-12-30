@@ -88,6 +88,29 @@ export interface components {
             ][];
         };
         /**
+         * Hours
+         * @description Working hours the posting asks for, when they can be converted to another time zone.
+         */
+        Hours: {
+            /**
+             * Zone
+             * @description Such as Europe/Berlin
+             */
+            zone: string;
+            /**
+             * Start
+             * @description Minutes after midnight in that zone
+             */
+            start: number | null;
+            /** End */
+            end: number | null;
+            /**
+             * Overlap
+             * @description Hours that must overlap
+             */
+            overlap: number | null;
+        };
+        /**
          * Job
          * @description One real-world opening. Several postings, one per site, can point at it.
          */
@@ -137,8 +160,69 @@ export interface components {
             evidence: string;
             /** Timezone Note */
             timezone_note: string;
-            /** Skills */
+            /**
+             * Skills
+             * @description Every skill named, wherever it stands
+             */
             skills: string[];
+            /**
+             * Must Skills
+             * @description Those in the posting's list of requirements
+             * @default []
+             */
+            must_skills: string[];
+            /**
+             * Nice Skills
+             * @description Those named only as nice to have
+             * @default []
+             */
+            nice_skills: string[];
+            /**
+             * Years
+             * @description Lowest number of years of experience asked for
+             * @default null
+             */
+            years: number | null;
+            /**
+             * Years Evidence
+             * @default
+             */
+            years_evidence: string;
+            /**
+             * Visa
+             * @default unstated
+             * @enum {string}
+             */
+            visa: "offered" | "not_offered" | "unstated";
+            /**
+             * Visa Evidence
+             * @default
+             */
+            visa_evidence: string;
+            /**
+             * Relocation
+             * @default unstated
+             * @enum {string}
+             */
+            relocation: "offered" | "not_offered" | "unstated";
+            /**
+             * Relocation Evidence
+             * @default
+             */
+            relocation_evidence: string;
+            /**
+             * Languages
+             * @description Needed besides English
+             * @default []
+             */
+            languages: string[];
+            /**
+             * Mentions
+             * @default []
+             */
+            mentions: ("degree" | "equity" | "paid_leave" | "travel" | "on_call")[];
+            /** @default null */
+            hours: components["schemas"]["Hours"] | null;
             /** Salary Min */
             salary_min: number | null;
             /** Salary Max */
@@ -228,6 +312,14 @@ export interface components {
              * @default []
              */
             history: components["schemas"]["Day"][];
+            /**
+             * Rates
+             * @description Units of each currency for one US dollar
+             * @default {}
+             */
+            rates: {
+                [key: string]: number;
+            };
             /** Countries */
             countries: components["schemas"]["Country"][];
             /** Jobs */

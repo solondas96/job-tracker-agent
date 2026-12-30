@@ -21,8 +21,11 @@ from zlib import crc32
 
 import httpx
 import pycountry
+from pydantic import BaseModel
 
 from app.collector.http import FeedError, make_client, request
+from app.collector.rates import read_rates
+from app.collector.signals import remember
 from app.collector.sources.arbeitnow import Arbeitnow
 from app.collector.sources.base import Feed, RawPosting
 from app.collector.sources.companies import load_boards, load_companies
@@ -31,8 +34,9 @@ from app.collector.sources.jobicy import Jobicy
 from app.collector.sources.platsbanken import Platsbanken
 from app.collector.store import JobBook, prepare
 from app.matching.places import country_name
+from app.matching.ranking import salary_usd_year
 from app.matching.roles import match_role
-from app.site_data import BoardGroup, Country, Day, Job, Run, SiteData
+from app.site_data import BoardGroup, Country, Day, Job, Run, Signals, SiteData
 from app.site_data import Feed as FeedRecord
 
 log = logging.getLogger("collector")
@@ -191,6 +195,11 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     if late:
         log.info("%d boards were not reached in time", late)
     jobs = book.open_jobs()
+    rates = read_rates(client, previous.rates if previous else {})
+    for job in jobs:
+        job.salary_usd_year = salary_usd_year(
+            job.salary_min, job.salary_max, job.salary_currency, job.salary_period, rates
+        )
     boards = [
         BoardGroup(
             source=source,
@@ -213,6 +222,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
         feeds=records,
         boards=boards,
         history=add_day(previous.history if previous else [], run, len(jobs)),
+        rates=rates,
         countries=sorted(
             (Country(code=c.alpha_2, name=country_name(c.alpha_2)) for c in pycountry.countries), key=lambda c: c.name
         ),
@@ -238,17 +248,24 @@ def run_status(records: list[FeedRecord], checked: int, failed: int) -> str:
     return "ok" if chosen <= {"ok"} and failed <= checked * MANY_FAILED else "partial"
 
 
-def load_previous(client: httpx.Client, place: str) -> SiteData | None:
+def signals_beside(place: str) -> str:
+    """Kept next to the list itself: data/jobs.json and data/signals.json."""
+    return (
+        str(Path(place).with_name("signals.json")) if "://" not in place else place.rsplit("/", 1)[0] + "/signals.json"
+    )
+
+
+def load_previous[T: BaseModel](client: httpx.Client, place: str, model: type[T] = SiteData) -> T | None:
     """None only when nothing was published yet. Any other problem stops the run and leaves the site as it is."""
     if not place.startswith("http"):
         path = Path(place)
-        return SiteData.model_validate_json(path.read_bytes()) if path.exists() else None
+        return model.model_validate_json(path.read_bytes()) if path.exists() else None
     response = request(client, place, params={"at": int(datetime.now(UTC).timestamp())}, attempts=4)
     if response.status_code == 404:
-        log.warning("Nothing published yet, so every job counts as new")
+        log.warning("%s is not published yet, so this run starts it", place)
         return None
     response.raise_for_status()
-    return SiteData.model_validate_json(response.content)
+    return model.model_validate_json(response.content)
 
 
 def main() -> int:
@@ -263,11 +280,13 @@ def main() -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     with make_client() as client:
         previous = load_previous(client, arguments.previous) if arguments.previous else None
+        signals = load_previous(client, signals_beside(arguments.previous), Signals) if arguments.previous else None
         feeds = default_feeds()
         if arguments.sample is not None:
             found = [f for f in feeds if f.found]
             kept = {f.name for f in random.Random(1).sample(found, min(arguments.sample, len(found)))}
             feeds = [f for f in feeds if not f.found or f.name in kept]
+        published = previous.model_copy(deep=True) if previous else None  # collecting changes the jobs it is given
         data = collect(previous, feeds, client)
     run = data.runs[0]
     log.info("Run %s: %d jobs, %d new, %d closed", run.status, len(data.jobs), run.new_jobs, run.closed_jobs)
@@ -276,6 +295,8 @@ def main() -> int:
         return 1
     arguments.out.parent.mkdir(parents=True, exist_ok=True)
     arguments.out.write_text(data.model_dump_json())
+    signals = remember(signals or Signals(), published, data, {f.name for f in feeds})
+    Path(signals_beside(str(arguments.out))).write_text(signals.model_dump_json())
     return 0
 
 

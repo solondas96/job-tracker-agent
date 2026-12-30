@@ -1,0 +1,136 @@
+import pytest
+
+from app.matching.facts import Hours, Pay, read_facts, read_hours, read_pay, split_skills, years_needed
+
+POSTING = """About us
+We are a Series B company that uses Python.
+What you'll do
+Build streaming pipelines on Kafka.
+Requirements
+5+ years of experience in data engineering
+Strong SQL and Python
+Experience with Airflow or Dagster; Databricks is a plus
+Nice to have
+Snowflake
+Python for machine learning
+2 years of experience with Terraform
+Benefits
+Stock options and 25 days of paid leave
+"""
+
+
+def test_skills_are_split_by_heading_and_wording():
+    must, nice = split_skills(POSTING)
+    assert must == ["Python", "SQL"]
+    # The plus stands in the same sentence, so everything in it is treated as optional rather than as a must.
+    assert nice == ["Airflow", "Dagster", "Databricks", "Snowflake", "Terraform"]
+
+
+def test_a_whole_posting():
+    facts = read_facts(POSTING)
+    assert (facts.years, facts.years_evidence) == (5, "5+ years of experience in data engineering")
+    assert facts.mentions == ["equity", "paid_leave"]
+    assert (facts.visa, facts.relocation, facts.languages) == ("unstated", "unstated", [])
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Our Seniors typically have at least 6 years’ commercial experience.", 6),
+        ("• 10-15+ years of professional experience in data platform engineering", 10),
+        ("Five or more years of experience with SQL.", 5),
+        ("Eight (8) years of experience as a data engineer", 8),
+        ("3+ years with Spark experience\n8+ years of software engineering experience", 8),
+        ("5+ years of experience with a master's, or 8 years with a bachelor's.", 5),
+        ("Must be 18 years of age or older", None),
+        ("For over 20 years our company has built experience in data.", None),
+        ("Since 2006, we have grown for 10 years.", None),
+        ("Nice to have\n10+ years of experience", None),
+        ("We have 30 years of experience.", None),
+        ("Mehr als 4 Jahre Erfahrung mit SQL", 4),
+    ],
+)
+def test_years(text, expected):
+    assert years_needed(text)[0] == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("We do not sponsor H1B visas", "not_offered"),
+        ("Please note that we do not provide visa sponsorship or relocation support for this role.", "not_offered"),
+        ("Visa sponsorship is not available.", "not_offered"),
+        (
+            "Must have work authorization that does not now or in the future require sponsorship of a visa.",
+            "not_offered",
+        ),
+        ("Unrestricted authorization to work in the US without the need for employer sponsorship.", "not_offered"),
+        ("We are unable to provide sponsorship at this time.", "not_offered"),
+        ("Visa sponsorship: No", "not_offered"),
+        ("Visa sponsorship is available.", "offered"),
+        ("Visa sponsorship", "offered"),
+        ("We can sponsor visas for this role.", "offered"),
+        ("We help with your work permit and move.", "offered"),
+        ("Not only do we offer visa sponsorship, we also pay your flight.", "offered"),
+        ("You will build pipelines for Visa and Mastercard.", "unstated"),
+        ("Employer-sponsored health insurance is available.", "unstated"),
+        ("Work with executive sponsors to support delivery.", "unstated"),
+        ("Will you require visa sponsorship?", "unstated"),
+    ],
+)
+def test_visa(text, expected):
+    facts = read_facts(text)
+    assert facts.visa == expected
+    assert bool(facts.visa_evidence) == (expected != "unstated")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("We offer relocation assistance to new employees.", "offered"),
+        ("Relocation Assistance Provided: No", "not_offered"),
+        ("Unfortunately, we are unable to support relocation", "not_offered"),
+        ("Relocation package", "offered"),
+        ("Must be willing to relocate to Austin.", "unstated"),
+        ("Build pipelines.", "unstated"),
+    ],
+)
+def test_relocation(text, expected):
+    assert read_facts(text).relocation == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Availability to overlap with 09:00–17:00 Paris time.", Hours("Europe/Berlin", 540, 1020)),
+        ("Work Timings: 9:00 AM – 6:00 PM (Saudi Arabian Time Zone)", Hours("Asia/Riyadh", 540, 1080)),
+        ("You need four hours of overlap with CET working hours.", Hours("Europe/Berlin", overlap=4)),
+        ("Overlap of at least 3 hours with Eastern Time.", Hours("America/New_York", overlap=3)),
+        ("Working hours overlap with CET or EST.", Hours()),
+        ("Flexible working hours.", Hours()),
+    ],
+)
+def test_hours(text, expected):
+    assert read_hours(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("The base salary range is $120,000 - $150,000 per year.", Pay(120000, 150000, "USD", "year")),
+        ("Salary: €65k–€80k", Pay(65000, 80000, "EUR", "year")),
+        ("Pay range: CA$110,000 to CA$140,000", Pay(110000, 140000, "CAD", "year")),
+        ("Compensation: 90,000 - 110,000", None),
+        ("Salary $120,000 - $150,000 in Austin.\nSalary $140,000 - $180,000 in New York.", None),
+        ("We grew revenue from $100,000 to $300,000.", None),
+        ("$496 billion in sales", None),
+    ],
+)
+def test_pay(text, expected):
+    assert read_pay(text) == expected
+
+
+def test_languages():
+    assert read_facts("Fluent French (spoken and written) is mandatory.").languages == ["French"]
+    assert read_facts("Fluent in English; German is a plus").languages == []
+    assert read_facts("Sehr gut. German (C1) required.").languages == ["German"]

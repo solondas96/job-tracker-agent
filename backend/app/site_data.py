@@ -30,6 +30,8 @@ Level = Literal["junior", "senior", "lead", "staff", "principal", "architect", "
 Workplace = Literal["remote", "hybrid", "onsite", "unstated"]
 Employment = Literal["full_time", "part_time", "contract", "internship", "unstated"]
 Scope = Literal["worldwide", "restricted", "unclear"]
+Help = Literal["offered", "not_offered", "unstated"]
+Mention = Literal["degree", "equity", "paid_leave", "travel", "on_call"]
 FeedStatus = Literal["ok", "suspicious", "failed"]
 
 
@@ -40,6 +42,15 @@ class Posting(BaseModel):
     feed: str
     external_id: str
     url: str
+
+
+class Hours(BaseModel):
+    """Working hours the posting asks for, when they can be converted to another time zone."""
+
+    zone: str = Field(description="Such as Europe/Berlin")
+    start: int | None = Field(description="Minutes after midnight in that zone")
+    end: int | None
+    overlap: int | None = Field(description="Hours that must overlap")
 
 
 class Job(BaseModel):
@@ -60,7 +71,18 @@ class Job(BaseModel):
     excluded_countries: list[str]
     evidence: str
     timezone_note: str
-    skills: list[str]
+    skills: list[str] = Field(description="Every skill named, wherever it stands")
+    must_skills: list[str] = Field(default=[], description="Those in the posting's list of requirements")
+    nice_skills: list[str] = Field(default=[], description="Those named only as nice to have")
+    years: int | None = Field(default=None, description="Lowest number of years of experience asked for")
+    years_evidence: str = ""
+    visa: Help = "unstated"
+    visa_evidence: str = ""
+    relocation: Help = "unstated"
+    relocation_evidence: str = ""
+    languages: list[str] = Field(default=[], description="Needed besides English")
+    mentions: list[Mention] = []
+    hours: Hours | None = None
     salary_min: int | None
     salary_max: int | None
     salary_currency: str | None
@@ -123,8 +145,39 @@ class SiteData(BaseModel):
     feeds: list[Feed]
     boards: list[BoardGroup] = []
     history: list[Day] = Field(default=[], description="Oldest first, one for each day with a check")
+    rates: dict[str, float] = Field(default={}, description="Units of each currency for one US dollar")
     countries: list[Country]
     jobs: list[Job]
+
+
+class Closed(BaseModel):
+    """A job that was taken down, kept to recognise it when it is posted again."""
+
+    company: str
+    title: str
+    countries: list[str]
+    first_seen_on: str
+    closed_on: str
+
+
+class NewSkills(BaseModel):
+    new: int = Field(description="Jobs that appeared and were posted in the last two weeks")
+    skills: dict[str, int]
+
+
+class SkillDay(BaseModel):
+    """Kept per source, so that a source added later does not look like growth."""
+
+    date: str
+    sources: dict[Source, NewSkills]
+
+
+class Signals(BaseModel):
+    """The back end's memory for market signals. A file of its own, because the screens do not load it."""
+
+    version: Literal[1] = 1
+    days: list[SkillDay] = []
+    closed: list[Closed] = []
 
 
 def contract() -> dict:
