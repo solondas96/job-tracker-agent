@@ -33,7 +33,7 @@ export function SourceHealth({ data: { feeds, runs, boards = [] } }: { data: Sit
         <>
           <h2>Company job boards</h2>
           <ul className="group">{boards.map((b) => <Boards key={b.source} group={b} />)}</ul>
-          <p className="hint note">Boards with data jobs are read every day. The rest are read once a week.</p>
+          <p className="hint note">Boards with data jobs are read every day. The rest are read once a week, or every two weeks on Workable.</p>
         </>
       ) : null}
       <h2>Company sites</h2>

@@ -83,7 +83,7 @@ def request(client: httpx.Client, url: str, *, attempts: int = 3, **kwargs) -> h
                 pause(httpx.URL(url).host, wait)
             log.info("%s from %s, retrying in %.0fs", problem, httpx.URL(url).host, wait)
             time.sleep(wait)
-    raise FeedError(f"{problem} after {attempts} attempts")
+    raise FeedError(f"{problem} after {attempts} attempts", response.status_code if response is not None else None)
 
 
 def get_json(client: httpx.Client, url: str, **kwargs):

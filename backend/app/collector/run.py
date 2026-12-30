@@ -42,6 +42,8 @@ KEEP_RUNS = 30
 # For each kind of site, so that a slow one does not hold up the others.
 WORKERS = 6
 MANY_FAILED = 0.1
+# Workable answers 500 requests, then refuses for a while, so its many boards take two weeks.
+TWO_WEEKS = {"workable"}
 # Seconds for boards found automatically. Any not reached keep their jobs and are read on another day.
 READ_FOR = 25 * 60
 SEARCH_COUNTRIES = ["IN", "AE"]
@@ -59,8 +61,9 @@ def default_feeds() -> list[Feed]:
 
 
 def is_due(feed: Feed, busy: set[str], now: datetime) -> bool:
-    """Boards found automatically are read every day while they have data jobs, and otherwise once a week."""
-    return not feed.found or feed.name in busy or crc32(feed.name.encode()) % 7 == now.toordinal() % 7
+    """Boards found automatically are read every day while they have data jobs, and otherwise once a week or two."""
+    days = 14 if feed.source in TWO_WEEKS else 7
+    return not feed.found or feed.name in busy or crc32(feed.name.encode()) % days == now.toordinal() % days
 
 
 def is_wanted(posting: RawPosting) -> bool:
@@ -101,8 +104,19 @@ def read(feed: Feed, client: httpx.Client | None, now: datetime) -> Reading:
     )
 
 
-def read_in_time(feed: Feed, client: httpx.Client | None, now: datetime, stop_at: float) -> Reading | None:
-    return None if feed.found and time.monotonic() > stop_at else read(feed, client, now)
+def read_in_time(
+    feed: Feed, client: httpx.Client | None, now: datetime, stop_at: float, refusing: set[str]
+) -> Reading | None:
+    """Nothing when a board found automatically was not reached: out of time, or its site wants no more requests."""
+    if feed.found and (time.monotonic() > stop_at or feed.source in refusing):
+        return None
+    try:
+        return read(feed, client, now)
+    except FeedError as error:
+        if feed.found and error.status == 429:
+            refusing.add(feed.source)
+            return None
+        raise
 
 
 def apply(book: JobBook, feed: Feed, reading: Reading, history: list, client: httpx.Client | None) -> tuple[int, str]:
@@ -142,9 +156,10 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
     # Those with jobs go before the rest.
     order = sorted(due, key=lambda f: (f.found, f.name not in busy, crc32(f.name.encode())))
     stop_at = time.monotonic() + READ_FOR
+    refusing: set[str] = set()
     with ExitStack() as stack:
         pools = {s: stack.enter_context(ThreadPoolExecutor(WORKERS)) for s in {f.source for f in due}}
-        running = {f.name: pools[f.source].submit(read_in_time, f, client, started, stop_at) for f in order}
+        running = {f.name: pools[f.source].submit(read_in_time, f, client, started, stop_at, refusing) for f in order}
         for feed in due:
             before = earlier.get(feed.name)
             history = [(before.status, before.fetched), *before.history][:10] if before else []
@@ -188,7 +203,7 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
             )
 
     if late:
-        log.info("%d boards were not reached in time", late)
+        log.info("%d boards were not reached this time", late)
     jobs = book.open_jobs()
     boards = [
         BoardGroup(

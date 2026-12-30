@@ -31,7 +31,7 @@
             "type": "integer"
           },
           "checked": {
-            "description": "How many were due in the last run. Each is read at least once a week",
+            "description": "How many were due in the last run. Those without data jobs take turns over a week or two",
             "title": "Checked",
             "type": "integer"
           },

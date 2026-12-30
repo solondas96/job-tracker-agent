@@ -242,7 +242,7 @@ def boards(count, **kwargs):
     return [FakeFeed(f"workable:b{i}", [], employer=True, found=True, **kwargs) for i in range(count)]
 
 
-def test_found_boards_are_read_weekly_or_daily_while_they_have_jobs():
+def test_found_boards_take_turns_and_are_read_daily_while_they_have_jobs():
     quiet = boards(70)
     busy = FakeFeed("workable:busy", [raw()], employer=True, found=True)
     first = run(None, busy, *quiet)
@@ -251,7 +251,9 @@ def test_found_boards_are_read_weekly_or_daily_while_they_have_jobs():
     second = run(first, busy, *quiet)
     assert 1 < second.boards[0].checked < 30 and second.runs[0].closed_jobs == 0
     start = datetime(2027, 1, 1, tzinfo=UTC)
-    assert all(sum(is_due(f, set(), start + timedelta(days=d)) for d in range(7)) == 1 for f in quiet)
+    weekly = [FakeFeed(f"ashby:b{i}", [], employer=True, found=True) for i in range(70)]
+    for days, feeds in ((14, quiet), (7, weekly)):
+        assert all(sum(is_due(f, set(), start + timedelta(days=d)) for d in range(days)) == 1 for f in feeds)
 
 
 def test_a_found_board_that_closed_loses_its_jobs_after_three_checks():
@@ -287,3 +289,10 @@ def test_boards_not_reached_in_time_keep_their_jobs(monkeypatch):
     second = run(first, *feeds)
     assert len(second.jobs) == 2 and second.runs[0].closed_jobs == 0 and second.runs[0].status == "ok"
     assert (second.boards[0].checked, second.boards[0].with_jobs) == (0, 1)
+
+
+def test_a_site_that_wants_no_more_requests_is_left_for_another_day():
+    first = run(None, FakeFeed("jobicy", []), FakeFeed("workable:x", [raw()], employer=True, found=True))
+    refused = FakeFeed("workable:x", [], found=True, error=FeedError("HTTP 429", 429))
+    second = run(first, FakeFeed("jobicy", []), refused, *boards(3))
+    assert (len(second.jobs), second.runs[0].status, second.boards[0].failed) == (1, "ok", 0)
