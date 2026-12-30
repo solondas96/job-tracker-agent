@@ -26,8 +26,12 @@ SOME_DAYS = re.compile(
     r"\b(\d|one|two|three|four)\+?\s*(-\s*\d\s*)?(days?|x)\b(?![^.;\n]{0,20}\b(month|quarter|year)\b)[^.;\n]{0,35}\b(in|at|from|on)[- ]?(the |our |your |an )?"
     r"[\w ]{0,15}?(office|site|on-?site|person)\b"
     r"|\b(office|on-?site)\b[^.;\n]{0,25}?\b(\d|one|two|three|four)\+?\s*(-\s*\d\s*)?(days?|x) (a|per|each) week\b"
-    rf"|{ROLE}\bhybrid\b|\bhybrid (role|position|setup|work\w*|schedule|model|policy|arrangement|environment)\b|#LI-hybrid\b",
+    rf"|{ROLE}\bhybrid\b|\bthis is an? (?:[\w-]+,? ){{0,3}}?hybrid\b|\bhybrid (role|position)\b",
     re.I,
+)
+# These often describe the company, not the job, so a clear word on remote work wins over them.
+HYBRID_COMPANY = re.compile(
+    r"\bhybrid (setup|work\w*|schedule|model|policy|arrangement|environment)\b|#LI-hybrid\b", re.I
 )
 REMOTE_TEXT = re.compile(
     rf"{ROLE}(?<!not )\b(fully |100% )?remote\b|\b(fully|100%|completely)[- ]remote\b|\bremote (role|position|job)\b|#LI-remote\b",
@@ -56,14 +60,17 @@ def workplace_from_place(text: str) -> str:
 def decide_workplace(stated: str, description: str) -> str:
     if stated in (HYBRID, ONSITE):
         return stated
+    says_remote = REMOTE_TEXT.search(description)
+    if stated == REMOTE and says_remote:
+        return REMOTE
     # Office days in the text also correct a job that a site calls remote.
     if FULL_WEEK.search(description):
         return ONSITE
     if SOME_DAYS.search(description):
         return HYBRID
-    if stated == UNSTATED and REMOTE_TEXT.search(description):
+    if stated == REMOTE or says_remote:
         return REMOTE
-    return stated
+    return HYBRID if HYBRID_COMPANY.search(description) else UNSTATED
 
 
 KINDS = [

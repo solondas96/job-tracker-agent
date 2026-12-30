@@ -8,7 +8,9 @@ export type Run = Schemas['Run']
 export type Role = Job['role']
 export type Level = Job['level']
 export type Source = Schemas['Posting']['source']
-export type Label = 'open' | 'worldwide' | 'unclear' | 'not_open'
+export type Workplace = Job['workplace']
+export type Employment = Job['employment']
+export type Label = 'open' | 'worldwide' | 'unclear' | 'relocate' | 'not_open'
 
 export type Preferences = { home: string; future: string }
 
@@ -16,10 +18,17 @@ export type Preferences = { home: string; future: string }
 export function labelFor(job: Job, country: string): Label {
   if (job.excluded_countries.includes(country)) return 'not_open'
   if (job.scope !== 'restricted') return job.scope
-  return job.allowed_countries.includes(country) ? 'open' : 'not_open'
+  if (job.allowed_countries.includes(country)) return 'open'
+  // Jobs saved before workplaces were recorded were all remote.
+  return (job.workplace ?? 'remote') === 'remote' ? 'not_open' : 'relocate'
 }
 
 export const canApply = (label: Label) => label === 'open' || label === 'worldwide'
+
+/** Remembered between visits, unlike the filters, which belong to one search. */
+export type View = { workplace: Workplace | 'all'; employment: Employment | 'all'; level: 'senior' | 'all' }
+export const EVERYTHING: View = { workplace: 'all', employment: 'all', level: 'all' }
+const SENIOR: Level[] = ['senior', 'lead', 'staff', 'principal', 'architect']
 
 export type Filters = {
   labels: Label[]
@@ -39,7 +48,7 @@ export const NO_FILTERS: Filters = {
 
 const age = (job: Job) => Date.parse(job.posted_at ?? job.first_seen_at)
 
-export function findJobs(jobs: Job[], where: Preferences, filters: Filters): Job[] {
+export function findJobs(jobs: Job[], where: Preferences, filters: Filters, view: View = EVERYTHING): Job[] {
   const labels = filters.labels.length ? filters.labels : (['open', 'worldwide'] satisfies Label[])
   const words = filters.search.toLowerCase().split(/\s+/).filter(Boolean)
   const among = (chosen: string[], value: string) => !chosen.length || chosen.includes(value)
@@ -49,7 +58,9 @@ export function findJobs(jobs: Job[], where: Preferences, filters: Filters): Job
       const text = `${job.title} ${job.company} ${job.skills.join(' ')} ${job.location_text}`.toLowerCase()
       return labels.includes(labelFor(job, where.home))
         && among(filters.roles, job.role)
-        && among(filters.levels, job.level)
+        && (filters.levels.length ? filters.levels.includes(job.level) : view.level === 'all' || SENIOR.includes(job.level))
+        && (view.workplace === 'all' || job.workplace === view.workplace)
+        && (view.employment === 'all' || job.employment === view.employment)
         && (!filters.sources.length || job.postings.some((p) => filters.sources.includes(p.source)))
         && (!filters.hasSalary || Boolean(job.salary_min || job.salary_max || job.salary_text))
         && (!filters.minSalaryUsd || (job.salary_usd_year ?? 0) >= filters.minSalaryUsd)

@@ -10,13 +10,35 @@ export const ROLES = {
 } as const satisfies Record<Job['role'], string>
 
 export const LEVELS = {
+  junior: 'Junior',
   senior: 'Senior',
   lead: 'Lead',
   staff: 'Staff',
   principal: 'Principal',
   architect: 'Architect',
+  manager: 'Manager',
   unstated: 'Level not stated',
 } as const satisfies Record<Job['level'], string>
+
+export const WORKPLACES = {
+  remote: 'Remote',
+  hybrid: 'Hybrid',
+  onsite: 'On-site',
+  unstated: 'Workplace not stated',
+} as const satisfies Record<Job['workplace'], string>
+
+export const EMPLOYMENTS = {
+  full_time: 'Full-time',
+  part_time: 'Part-time',
+  contract: 'Contract',
+  internship: 'Internship',
+  unstated: 'Job type not stated',
+} as const satisfies Record<Job['employment'], string>
+
+/** Where and how someone works. Jobs saved before this was recorded were all remote. */
+export const kindOf = (job: Job) =>
+  [WORKPLACES[job.workplace ?? 'remote'], job.employment && job.employment !== 'unstated' ? EMPLOYMENTS[job.employment] : '']
+    .filter((x) => x !== '')
 
 export const SOURCES = {
   himalayas: 'Himalayas',
@@ -36,7 +58,7 @@ export const STATUSES = {
 
 export function labelText(label: Label, home: string): string {
   const place = home || 'your country'
-  return { open: `Open to ${place}`, worldwide: 'Worldwide', unclear: 'Country unclear', not_open: `Not open to ${place}` }[label]
+  return { open: `Open to ${place}`, worldwide: 'Worldwide', unclear: 'Country unclear', relocate: 'Needs relocation', not_open: `Not open to ${place}` }[label]
 }
 
 const DAY = 86_400_000

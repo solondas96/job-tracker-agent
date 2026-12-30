@@ -12,7 +12,7 @@ def rx(pattern: str) -> re.Pattern[str]:
 EXCLUDED = rx(
     r"\bdata[- ]?cent(er|re)s?\b|\bdata entry\b|\bmechanical\b|\bcivil\b|\belectrical\b|\bannotat|\btrainer\b"
     r"|\b(product|program(me)?|project|account|delivery|people|general|partner|marketing|community|success) manager\b"
-    r"|\bsales\b|\bpre-?sales\b|\brecruiter\b|\bsolutions? engineer\b|\bsupport engineer\b|\bcustomer\b"
+    r"|\bsales\b|\bpre-?sales\b|\brecruiter\b|\bsolutions? engineer\b|\bsupport engineer(ing)?\b|\bcustomer\b"
     r"|\btalent (pool|community)\b|\bspontaneous\b|\bfuture opportunit"
     r"|\badvocate\b|\bevangelist\b|\bspecialist solutions? architect\b|\bdata migration\b|\bmaster data\b|\btest data\b"
 )

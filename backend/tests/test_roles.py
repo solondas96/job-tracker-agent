@@ -59,6 +59,7 @@ def test_wanted_titles(title, role, level):
         "Technical Program Manager, Data Engineering",
         "Data Center Engineering Manager",
         "Director of Data Science",
+        "Sr. Manager - Data & AI Support Engineering",
         "Data Privacy Security Engineer",
         "Senior Backend Engineer",
         "Sales Engineer, Data Platform",

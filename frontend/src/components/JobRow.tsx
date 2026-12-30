@@ -5,7 +5,7 @@ import { useCountryNames } from '../data/hooks'
 import { canApply, type Job, labelFor } from '../data/jobs'
 import { preferences } from '../data/storage'
 import { useSave } from '../data/useSave'
-import { ago, labelText, LEVELS, ROLES, salary, SOURCES, STATUSES } from '../format'
+import { ago, kindOf, labelText, LEVELS, ROLES, salary, SOURCES, STATUSES } from '../format'
 import { Artwork } from './Artwork'
 import { Icon } from './Icon'
 import { JobLink } from './JobLink'
@@ -14,10 +14,12 @@ export function CountryLabel({ job }: { job: Job }) {
   const names = useCountryNames()
   const { home, future } = preferences.use()
   const label = labelFor(job, home)
+  const also = label === 'relocate' || label === 'not_open' ? 'Open to' : 'Also'
   return (
     <span className="labels">
+      {kindOf(job).map((text) => <span key={text} className="label kind">{text}</span>)}
       <span className={`label ${label}`}>{labelText(label, names.home)}</span>
-      {future && canApply(labelFor(job, future)) ? <span className="label future">Also {names.future}</span> : null}
+      {future && canApply(labelFor(job, future)) ? <span className="label future">{also} {names.future}</span> : null}
     </span>
   )
 }
@@ -114,7 +116,7 @@ export function JobCard({ job, ids }: { job: Job; ids: string[] }) {
   return (
     <li className="card" style={colorsOf(job.company)}>
       <Artwork company={job.company} />
-      <p className="when">{labelText(labelFor(job, home), names.home)}</p>
+      <p className="when">{[labelText(labelFor(job, home), names.home), kindOf(job)[0]].join(' · ')}</p>
       <h3><JobLink id={job.id} ids={ids} className="cover">{job.title}</JobLink></h3>
       <p>{job.company}</p>
       <p className="card-facts">{pay || job.skills.slice(0, 3).join(', ') || ROLES[job.role]}</p>

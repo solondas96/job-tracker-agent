@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import type { Job, Preferences } from './jobs'
+import type { Job, Preferences, View } from './jobs'
 
 /** Notes and settings stay in this browser. Nothing here is ever sent anywhere. */
 
@@ -100,6 +100,13 @@ export function putBack(id: string, entry: TrackerEntry | undefined) {
 export type Appearance = 'system' | 'light' | 'dark'
 const isAppearance = (value: unknown): value is Appearance => value === 'system' || value === 'light' || value === 'dark'
 export const appearance = store<Appearance>('job-tracker-appearance', 'system', isAppearance)
+
+const DEFAULT_VIEW: View = { workplace: 'all', employment: 'all', level: 'senior' }
+const isView = (value: unknown): value is View =>
+  isObject(value) && ['all', 'remote', 'hybrid', 'onsite', 'unstated'].includes(value.workplace as string)
+  && ['all', 'full_time', 'part_time', 'contract', 'internship', 'unstated'].includes(value.employment as string)
+  && ['senior', 'all'].includes(value.level as string)
+export const view = store('job-tracker-view', DEFAULT_VIEW, isView)
 
 export function makeBackup(): string {
   return JSON.stringify({ app: 'job-tracker', version: 1, settings: preferences.read(), tracker: tracker.read() }, null, 2)

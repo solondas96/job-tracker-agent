@@ -9,8 +9,8 @@ import { Problem } from './components/Problem'
 import { Sheet } from './components/Sheet'
 import { ToastArea } from './components/Toast'
 import { useSiteData } from './data/hooks'
-import { canApply, isStale, labelFor, newJobs, type SiteData } from './data/jobs'
-import { appearance, preferences, useTracker } from './data/storage'
+import { findJobs, isStale, newJobs, NO_FILTERS, type SiteData } from './data/jobs'
+import { appearance, preferences, useTracker, view as stored } from './data/storage'
 import { dateTime, isPast, isSoon, plainDate } from './format'
 import { AllJobs } from './pages/AllJobs'
 import { JobPage } from './pages/JobPage'
@@ -49,9 +49,10 @@ export function App() {
 }
 
 function Navigation({ data, current }: { data?: SiteData; current: string }) {
-  const { home } = preferences.use()
+  const where = preferences.use()
+  const view = stored.use()
   const followed = Object.values(useTracker()).filter((e) => e.status !== 'rejected').length
-  const fresh = data ? newJobs(data).filter((job) => canApply(labelFor(job, home))).length : 0
+  const fresh = data ? findJobs(newJobs(data), where, NO_FILTERS, view).length : 0
   const link = (to: string, name: string, icon: IconName, count = 0) => {
     const active = to === '/' ? current === '/' : current.startsWith(to)
     return (
