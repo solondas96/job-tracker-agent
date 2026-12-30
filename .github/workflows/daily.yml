@@ -3,7 +3,7 @@ name: Daily check
 # Reads every source, then publishes the screens and the new job list to GitHub Pages.
 on:
   schedule:
-    # An outside clock starts this workflow at 7:10 AM in India, see "Setting it up" in the README.
+    # A scheduled task in Claude starts this workflow at 7:10 AM in India, see "Setting it up" in the README.
     # GitHub's own timers often start hours late or not at all, so these three only back it up.
     - cron: "40 1 * * *"
     - cron: "40 5 * * *"
