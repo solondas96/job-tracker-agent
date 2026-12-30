@@ -45,7 +45,8 @@ test('search and filters survive a reload', async ({ page }) => {
   await expect(page.locator('li.job')).toHaveCount(1)
   await page.getByRole('button', { name: 'Clear all filters' }).click()
   await expect(page.getByLabel('Search')).toHaveValue('')
-  await expect(page.locator('li.job').first()).toBeVisible()
+  // This button leaves together with the old list, which would otherwise be replaced while it scrolls.
+  await expect(page.getByRole('button', { name: 'Clear all filters' })).toHaveCount(0)
   await page.locator('li.job').last().scrollIntoViewIfNeeded()
   await expect(page.locator('li.job')).toHaveCount(34)
 
