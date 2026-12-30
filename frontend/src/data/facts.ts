@@ -18,7 +18,9 @@ const CURRENCIES: Record<string, string> = {
   ...Object.fromEntries('AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES'.split(' ').map((c) => [c, 'EUR'])),
 }
 
-function money(low: number, high: number, currency: string): string {
+export const convert = (usd: number, currency: string, rates: Record<string, number>) => usd * rates[currency]
+
+export function money(low: number, high: number, currency: string): string {
   const [unit, name] = currency === 'INR' ? (high >= 1e7 ? [1e7, ' crore'] : [1e5, ' lakh']) : [1000, 'k']
   const show = (n: number) => (n / unit).toLocaleString('en', { maximumFractionDigits: unit === 1e7 ? 2 : high / unit < 10 ? 1 : 0 })
   const range = show(low) === show(high) ? show(high) : `${show(low)}${currency === 'INR' ? '' : 'k'} to ${show(high)}`

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import type { Job, Preferences, View } from './jobs'
 import type { Profile } from './match'
+import { DEFAULT_PLAN, type PayPlan } from './pay'
 
 /** Notes and settings stay in this browser. Nothing here is ever sent anywhere. */
 
@@ -116,6 +117,11 @@ const isProfile = (value: unknown): value is Profile =>
   && (value.years === null || (typeof value.years === 'number' && value.years >= 0))
 export const profile = store('job-tracker-profile', NO_PROFILE, isProfile)
 export const forgetProfile = () => profile.write(NO_PROFILE)
+
+const isAmount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0
+const isPayPlan = (value: unknown): value is PayPlan =>
+  isObject(value) && isAmount(value.india) && (value.dubai === null || isAmount(value.dubai)) && isAmount(value.rentIndia) && isAmount(value.rentDubai)
+export const payPlan = store('job-tracker-pay', DEFAULT_PLAN, isPayPlan)
 
 export function makeBackup(): string {
   return JSON.stringify({ app: 'job-tracker', version: 1, settings: preferences.read(), profile: profile.read(), tracker: tracker.read() }, null, 2)

@@ -44,6 +44,8 @@ export function Settings({ data }: { data: SiteData }) {
         {error ? <Problem error={error} /> : null}
         <h2>Match to you</h2>
         <div className="group"><Link className="row link" to="/match"><div>Your CV, skills and the work you want</div><span className="hint">{skills ? `${skills} ${skills === 1 ? 'skill' : 'skills'}` : 'Not set'}</span><Icon name="right" size={18} /></Link></div>
+        <h2>Pay</h2>
+        <div className="group"><Link className="row link" to="/pay"><div>Compare pay in India and Dubai</div><Icon name="right" size={18} /></Link></div>
         <h2>Appearance</h2>
         <Segmented label="Appearance" value={look} onChange={(next) => { try { appearance.write(next) } catch (problem) { setError(problem as Error) } }}
           options={[{ value: 'system', name: 'Automatic' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }]} />

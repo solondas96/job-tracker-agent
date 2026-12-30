@@ -395,6 +395,42 @@ test('a company page adds up what its postings say', async ({ page }) => {
   await expect(page.getByText('No open data jobs here now')).toBeVisible()
 })
 
+test('pay is compared with similar jobs, and between India and Dubai', async ({ page }) => {
+  await page.route('**/data/jobs.json', async (route) => {
+    const response = await route.fetch()
+    const data = await response.json()
+    const job = data.jobs.find((j: { salary_usd_year: number | null }) => j.salary_usd_year)
+    data.jobs.push(...[60, 80, 100, 120, 140].map((k) => ({ ...job, id: `paid-${k}`, company: `Paid ${k}`, salary_usd_year: k * 1000 })))
+    data.rates = { ...data.rates, USD: 1, INR: 93.46, AED: 3.6725 }
+    await route.fulfill({ response, json: data })
+  })
+  await page.goto('')
+  await openJob(page, 'Senior Data Engineer')
+  const similar = page.locator('.fact').filter({ hasText: 'Similar jobs pay' })
+  await expect(similar).toContainText('USD 80k to 120k a year')
+  await expect(similar).toContainText('5 jobs at 5 companies')
+  await expect(similar).toContainText('more than 2 of them')
+  await page.getByRole('link', { name: 'See what this pay leaves in India and Dubai' }).click()
+  const answer = page.getByRole('status').filter({ hasText: 'Dubai' })
+  await expect(page.getByLabel('Salary, in ₹ lakh a year')).toHaveValue('88.8')
+  await expect(page.getByLabel('Salary, in AED a month')).toHaveValue('29100')
+  await expect(answer).toContainText('% less')
+
+  // What was opened from a job leaves the saved figures alone.
+  await page.goto('settings')
+  await page.getByRole('link', { name: 'Compare pay in India and Dubai' }).click()
+  await expect(page.getByLabel('Salary, in ₹ lakh a year')).toHaveValue('40')
+  await expect(answer).toContainText('you need about AED 37,000 a month')
+  await expect(page.getByRole('row', { name: 'Income tax' })).toContainText('₹7.9 lakh')
+  await page.getByLabel('Salary, in AED a month').fill('50000')
+  await page.getByLabel('Rent, in ₹ a month').fill('30000')
+  await expect(answer).toContainText('% more')
+  await page.reload()
+  await expect(page.getByLabel('Salary, in AED a month')).toHaveValue('50000')
+  await page.getByLabel('Salary, in AED a month').fill('')
+  await expect(answer).toContainText('you need about')
+})
+
 const CV = `<h1>Asha Example</h1><p>asha.private@example.com, +91 98200 12345</p><p>Data engineer who builds pipelines in Python, SQL and PySpark on Google BigQuery.</p>
   <h2>Experience</h2><h3>Senior Data Engineer, Acme</h3><p>Jan 2020 - Present</p><p>Orchestrated dbt models with Airflow.</p>
   <h3>Data Engineer, Globex</h3><p>Jan 2017 - Dec 2019</p><h2>Education</h2><p>B.Tech, 2012 - 2016</p>`
@@ -485,7 +521,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await shoot(`job-${scheme}`)
     await page.getByRole('heading', { name: 'Match to you' }).evaluate((e) => e.scrollIntoView())
     await shoot(`job-match-${scheme}`)
-    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings'], ['match', 'match'], ['company', 'companies/northwind']]) {
+    for (const [name, path] of [['today', ''], ['browse', 'jobs'], ['insights', 'insights'], ['tracker', 'tracker'], ['sources', 'sources'], ['settings', 'settings'], ['match', 'match'], ['company', 'companies/northwind'], ['pay', 'pay']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await shoot(`${name}-${scheme}`)
