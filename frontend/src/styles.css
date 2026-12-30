@@ -397,7 +397,7 @@ summary { cursor: pointer; color: var(--tint); min-height: 44px; padding: .6rem 
 .hero h1 { font-size: 1.5rem; }
 .hero-company { font-size: 1.0625rem; font-weight: 560; }
 .hero-facts { font-size: .875rem; text-wrap: balance; }
-.hero-apply { margin-top: .9rem; min-height: 48px; padding-inline: 1.5rem; background: #fff; color: var(--to); font-size: 1rem; }
+.hero-apply { max-width: 100%; white-space: normal; margin-top: .9rem; min-height: 48px; padding-inline: 1.5rem; background: #fff; color: var(--to); font-size: 1rem; }
 .job-bar { justify-self: stretch; display: flex; gap: .6rem; }
 .job-bar .round { background: rgb(0 0 0 / .26); color: #fff; }
 .job-bar .round:last-child { margin-left: auto; }
@@ -540,7 +540,7 @@ blockquote { margin-top: .7rem; padding: .75rem 1rem; border-radius: 14px; backg
   .column.vacant { display: none; }
   :is(.section-head, .view-bar) .segmented { width: 100%; }
   .section-head .segmented { order: 3; }
-  .view-bar .segmented button { padding: 0 .3rem; }
+  :is(.section-head, .view-bar) .segmented button { padding: 0 .3rem; }
   .view-bar > select { flex: 1; min-width: 0; }
   .filter-button span:not(.count) { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
   .filter-button { padding: 0 .8rem; }

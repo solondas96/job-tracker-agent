@@ -12,8 +12,8 @@ const call = async (method, path, body) => {
   const r = await fetch(`http://localhost:4445${path}`, { method, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(180_000) })
   const { value } = await r.json(); if (value?.error) throw new Error(`${value.error}: ${value.message}`); return value
 }
-const caps = KIND === 'iphone' ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } : { browserName: 'safari' }
-let made; for (let i = 0; i < 3 && !made; i++) made = await call('POST', '/session', { capabilities: { alwaysMatch: caps } }).catch((e) => { console.log(`start ${i}: ${e.message}`); return wait(5000) })
+const caps = KIND === 'iphone' ? { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone', ...(process.env.UDID ? { 'safari:deviceUDID': process.env.UDID } : {}) } : { browserName: 'safari' }
+let made; for (let i = 0; i < 3 && !made; i++) made = await call('POST', '/session', { capabilities: { alwaysMatch: caps } }).catch((e) => { console.log(`start ${i}: ${e.message} ${e.cause ?? ''}`); return wait(5000) })
 if (!made) { driver.kill(); process.exit(1) }
 console.log('BROWSER', JSON.stringify(made.capabilities))
 const s = `/session/${made.sessionId}`

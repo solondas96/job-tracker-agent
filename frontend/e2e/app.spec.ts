@@ -166,7 +166,8 @@ test('pay that is not stated says so', async ({ page }) => {
 test('every screen fits a small phone', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'Phone only')
   await page.setViewportSize({ width: 360, height: 740 })
-  for (const path of ['', 'jobs', 'insights', 'tracker', 'sources', 'settings', 'match', 'pay']) {
+  const { jobs } = await (await page.request.get('data/jobs.json')).json()
+  for (const path of ['', 'jobs', `jobs/${jobs[0].id}`, 'insights', 'tracker', 'sources', 'settings', 'match', 'pay']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path || 'today').toBeLessThanOrEqual(360)

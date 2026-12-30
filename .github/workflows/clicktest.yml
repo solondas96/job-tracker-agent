@@ -53,6 +53,7 @@ jobs:
           id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl list devices available | grep iPhone | head
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b | tail -1
+          echo "UDID=$id" >> "$GITHUB_ENV"
       - run: node clicktest/safari.mjs https://solondas96.github.io/job-tracker-agent/ ${{ matrix.kind }} shots
       - name: Pictures
         if: always()
