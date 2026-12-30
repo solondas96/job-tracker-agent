@@ -115,6 +115,9 @@ class SiteData(BaseModel):
     runs: list[Run] = Field(description="Newest first")
     feeds: list[Feed]
     boards: list[BoardGroup] = []
+    waiting: list[str] | None = Field(
+        default=None, description="Company boards the last run did not reach, which the next run reads"
+    )
     countries: list[Country]
     jobs: list[Job]
 
