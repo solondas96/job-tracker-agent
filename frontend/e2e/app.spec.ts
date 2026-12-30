@@ -135,7 +135,9 @@ test('jobs can be stepped through without going back to the list', async ({ page
   const first = await title() + page.url()
   await expect(job.getByRole('button', { name: 'Previous job' })).toBeDisabled()
   await job.getByRole('button', { name: 'Next job' }).click()
-  await expect.poll(async () => (await title()) + page.url()).not.toBe(first)
+  // The address changes just before the job does, so wait for the job itself.
+  await expect(job.getByRole('button', { name: 'Previous job' })).toBeEnabled()
+  expect(await title() + page.url()).not.toBe(first)
   await page.keyboard.press('ArrowUp')
   await expect.poll(async () => (await title()) + page.url()).toBe(first)
   await page.reload()
