@@ -246,7 +246,8 @@ test('a check that has stopped is announced, and a list that fails to load can b
 
 test('a source that failed is named with the reason', async ({ page }) => {
   await page.getByRole('link', { name: 'Sources', exact: true }).click()
-  await expect(page.getByText('2 of 3 sources worked in the last check.')).toBeVisible()
+  await expect(page.getByText('43 of 44 sources worked in the last check.')).toBeVisible()
+  await expect(page.getByText('41 boards')).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'brokenco' })).toContainText('503')
 })
 
