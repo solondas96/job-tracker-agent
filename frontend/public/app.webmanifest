@@ -1,6 +1,6 @@
 {
-  "name": "Job tracker",
-  "short_name": "Jobs",
+  "name": "Upstream",
+  "short_name": "Upstream",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -63,7 +63,7 @@ function Backup() {
   const download = () => {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([makeBackup()], { type: 'application/json' }))
-    link.download = `job-tracker-${new Date().toISOString().slice(0, 10)}.json`
+    link.download = `upstream-${new Date().toISOString().slice(0, 10)}.json`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
     noteBackup()

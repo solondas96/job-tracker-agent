@@ -67,7 +67,7 @@ function Navigation({ data, current }: { data?: SiteData; current: string }) {
   }
   return (
     <div className="navigation glass">
-      <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" />Job tracker</Link>
+      <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="30" height="30" />Upstream</Link>
       <nav aria-label="Main">
         {link('/', 'Today', 'today', fresh)}
         {link('/jobs', 'Browse', 'search')}
