@@ -62,11 +62,7 @@ test('workplace, job type and level', () => {
 
 test('new today means first seen on the day of the latest check', () => {
   const run = { started_at: '2026-12-30T01:40:00Z', finished_at: '2026-12-30T01:45:00Z', status: 'ok' as const, new_jobs: 1, closed_jobs: 0 }
-<<<<<<< HEAD
-  const data = { version: 1, feeds: [], boards: [], countries: [], runs: [run], jobs: [make('new'), make('old', { first_seen_at: '2026-12-28T01:40:00Z' })] } as SiteData
-=======
   const data = { version: 1, feeds: [], boards: [], waiting: [], countries: [], runs: [run], jobs: [make('new'), make('old', { first_seen_at: '2026-12-28T01:40:00Z' })] } as SiteData
->>>>>>> missed-boards
   expect(newJobs(data).map((j) => j.id)).toEqual(['new'])
   expect(newJobs({ ...data, runs: [] })).toEqual([])
   expect(isStale(data, Date.parse('2026-12-31T02:30:00Z'))).toBe(false)

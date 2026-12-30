@@ -507,8 +507,6 @@
             "title": "Boards",
             "type": "array"
           },
-<<<<<<< HEAD
-=======
           "waiting": {
             "anyOf": [
               {
@@ -525,7 +523,6 @@
             "description": "Company boards the last run did not reach, which the next run reads",
             "title": "Waiting"
           },
->>>>>>> missed-boards
           "countries": {
             "items": {
               "$ref": "#/components/schemas/Country"

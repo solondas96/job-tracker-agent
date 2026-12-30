@@ -298,8 +298,6 @@ def test_a_site_that_wants_no_more_requests_is_left_for_another_day():
     assert (len(second.jobs), second.runs[0].status, second.boards[0].failed) == (1, "ok", 0)
 
 
-<<<<<<< HEAD
-=======
 def test_boards_not_reached_are_read_by_the_next_run(monkeypatch):
     feeds = [FakeFeed("jobicy", []), *boards(30)]
     monkeypatch.setattr("app.collector.run.READ_FOR", -1)
@@ -326,7 +324,6 @@ def test_a_refusal_pauses_every_address_of_that_site(monkeypatch):
         assert waits and waits[0] > 9
 
 
->>>>>>> missed-boards
 def test_a_job_listed_several_times_by_one_company_is_shown_once():
     now = datetime.now(UTC)
     feed = FakeFeed(
