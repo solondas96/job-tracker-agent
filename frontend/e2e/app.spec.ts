@@ -45,12 +45,10 @@ test('search and filters survive a reload', async ({ page }) => {
   await expect(page.locator('li.job')).toHaveCount(1)
   await page.getByRole('button', { name: 'Clear all filters' }).click()
   await expect(page.getByLabel('Search')).toHaveValue('')
-  await expect(page.locator('li.job').first()).toBeVisible()
-  // The list grows while it scrolls, so a row can be replaced in the middle of a scroll.
-  await expect(async () => {
-    await page.locator('li.job').last().scrollIntoViewIfNeeded({ timeout: 1000 })
-    await expect(page.locator('li.job')).toHaveCount(34, { timeout: 1000 })
-  }).toPass()
+  // This button leaves together with the old list, which would otherwise be replaced while it scrolls.
+  await expect(page.getByRole('button', { name: 'Clear all filters' })).toHaveCount(0)
+  await page.locator('li.job').last().scrollIntoViewIfNeeded()
+  await expect(page.locator('li.job')).toHaveCount(34)
 
   await page.getByRole('button', { name: 'Filters' }).click()
   await page.getByRole('checkbox', { name: 'Not open to India' }).click()
@@ -149,7 +147,8 @@ test('a job shows what the posting states, and what it leaves out', async ({ pag
 
   await page.goto('jobs')
   await page.getByRole('button', { name: /^Filters/ }).click()
-  await page.getByRole('checkbox', { name: 'Offers relocation help' }).click()
+  await page.locator('label.check', { hasText: 'Offers relocation help' }).click()
+  await expect(page.getByRole('checkbox', { name: 'Offers relocation help' })).toBeChecked()
   await page.getByLabel('Asks for at most').selectOption('5')
   await page.getByRole('button', { name: 'Show 1 job' }).click()
   await expect(row(page, 'Senior Data Engineer', 'Northwind')).toBeVisible()
@@ -165,7 +164,9 @@ test('jobs can be stepped through without going back to the list', async ({ page
   const first = await title() + page.url()
   await expect(job.getByRole('button', { name: 'Previous job' })).toBeDisabled()
   await job.getByRole('button', { name: 'Next job' }).click()
-  await expect.poll(async () => (await title()) + page.url()).not.toBe(first)
+  // The address changes just before the job does, so wait for the job itself.
+  await expect(job.getByRole('button', { name: 'Previous job' })).toBeEnabled()
+  expect(await title() + page.url()).not.toBe(first)
   await page.keyboard.press('ArrowUp')
   await expect.poll(async () => (await title()) + page.url()).toBe(first)
   await page.reload()

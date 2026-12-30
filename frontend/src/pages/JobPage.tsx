@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { colorsOf } from '../colors'
@@ -24,7 +24,8 @@ export function JobPage({ data, id, close, previous, next }: Props) {
   const job = listed ?? saved?.job ?? first
   const { nameOf } = useCountryNames()
 
-  useEffect(() => {
+  // Ready as soon as the job is on screen. A plain effect runs a moment later, and a key pressed in between was lost.
+  useLayoutEffect(() => {
     const step = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select')) return
       const go = e.key === 'ArrowDown' ? next : e.key === 'ArrowUp' ? previous : undefined
