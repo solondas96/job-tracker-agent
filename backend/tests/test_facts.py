@@ -21,9 +21,8 @@ Stock options and 25 days of paid leave
 
 def test_skills_are_split_by_heading_and_wording():
     must, nice = split_skills(POSTING)
-    assert must == ["Python", "SQL"]
-    # The plus stands in the same sentence, so everything in it is treated as optional rather than as a must.
-    assert nice == ["Airflow", "Dagster", "Databricks", "Snowflake", "Terraform"]
+    assert must == ["Python", "SQL", "Airflow", "Dagster"]
+    assert nice == ["Databricks", "Snowflake", "Terraform"]
 
 
 def test_a_whole_posting():

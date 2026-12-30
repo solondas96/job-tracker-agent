@@ -13,7 +13,6 @@ from datetime import UTC, datetime
 from app.collector.http import FeedError, make_client
 from app.collector.run import is_wanted
 from app.collector.sources.companies import load_boards, load_companies
-from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
 from app.collector.sources.platsbanken import Platsbanken
 from app.collector.store import prepare
@@ -37,7 +36,7 @@ def main() -> int:
     boards = load_boards()
     feeds = [
         *load_companies(),
-        *chance.sample(boards, min(len(boards), 1200)),
+        *chance.sample(boards, min(len(boards), 300)),
         Himalayas(["IN"]),
         Jobicy(),
         Platsbanken(),

@@ -57,12 +57,12 @@ def heading_of(line: str) -> str | None:
     if BULLET.match(line) or len(text) > 80 or len(text.split()) > 10 or text.endswith((".", ";", ",")):
         return None
     kind = next((name for name, pattern in HEADINGS if pattern.search(text)), None)
-    # "Experience with Spark" and "Strong SQL skills" are items in a list, not its heading.
-    if (
-        kind == "must"
-        and not text.endswith(":")
-        and (find_skills(text) or re.search(r"\d|\b(with|in|of|using)\b", text))
-    ):
+    if text.endswith(":") or kind is None:
+        return kind
+    # "Experience with Spark" and "Databricks is a plus" are items in a list, not its heading.
+    if find_skills(text) or (kind == "nice" and re.search(r"\b(is|are|would be) (an?|considered)\b", text, re.I)):
+        return None
+    if kind == "must" and re.search(r"\d|\b(with|in|of|using)\b", text):
         return None
     return kind
 
@@ -76,8 +76,10 @@ def split_skills(description: str) -> tuple[list[str], list[str]]:
     for line in description.splitlines():
         section = heading_of(line) or section
         for sentence in sentences(line):
-            wanted = "nice" if NICE_SENTENCE.search(sentence) else section
-            {"must": must, "nice": nice, "other": other}[wanted].update(dict.fromkeys(find_skills(sentence)))
+            # In "Airflow or Dagster; Databricks is a plus" only the last part is optional.
+            for part in sentence.split(";"):
+                wanted = "nice" if NICE_SENTENCE.search(part) else section
+                {"must": must, "nice": nice, "other": other}[wanted].update(dict.fromkeys(find_skills(part)))
     return list(must), [s for s in nice if s not in must and s not in other]
 
 

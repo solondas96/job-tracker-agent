@@ -43,7 +43,10 @@ def main() -> None:
             "Senior Data Engineer",
             "Northwind",
             ["Remote - India"],
-            "Design Snowflake and dbt pipelines.\n\nYou need four hours of overlap with CET working hours.",
+            "Design Snowflake and dbt pipelines.\n\nYou need four hours of overlap with CET working hours.\n"
+            "Requirements\n5+ years of experience in data engineering\nStrong Python, SQL and Airflow\n"
+            "Nice to have\nKafka and Terraform\nBenefits\nStock options and 25 days of paid leave\n"
+            "We do not provide visa sponsorship for this role.\nWe offer relocation assistance within India.",
             salary_min=70000,
             salary_max=95000,
             salary_currency="USD",

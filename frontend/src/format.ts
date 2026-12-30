@@ -40,6 +40,14 @@ export const kindOf = (job: Job) =>
   [WORKPLACES[job.workplace ?? 'remote'], job.employment && job.employment !== 'unstated' ? EMPLOYMENTS[job.employment] : '']
     .filter((x) => x !== '')
 
+export const MENTIONS = {
+  degree: 'a degree',
+  equity: 'stock or options',
+  paid_leave: 'paid leave',
+  travel: 'travel',
+  on_call: 'on-call duty',
+} as const satisfies Record<Job['mentions'][number], string>
+
 export const SOURCES = {
   himalayas: 'Himalayas',
   jobicy: 'Jobicy',

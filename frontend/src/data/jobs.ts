@@ -43,11 +43,14 @@ export type Filters = {
   hasSalary: boolean
   minSalaryUsd: number
   futureToo: boolean
+  maxYears: number
+  visaHelp: boolean
+  relocationHelp: boolean
   sort: 'best' | 'newest'
 }
 
 export const NO_FILTERS: Filters = {
-  labels: [], roles: [], levels: [], sources: [], countries: [], skills: [], companies: [], search: '', hasSalary: false, minSalaryUsd: 0, futureToo: false, sort: 'best',
+  labels: [], roles: [], levels: [], sources: [], countries: [], skills: [], companies: [], search: '', hasSalary: false, minSalaryUsd: 0, futureToo: false, maxYears: 0, visaHelp: false, relocationHelp: false, sort: 'best',
 }
 
 /** Worked out once for each job, because the list holds thousands and is searched on every key press. */
@@ -89,6 +92,10 @@ function filterJobs(jobs: Job[], where: Preferences, filters: Filters, view: Vie
         && (!filters.hasSalary || Boolean(job.salary_min || job.salary_max || job.salary_text))
         && (!filters.minSalaryUsd || (job.salary_usd_year ?? 0) >= filters.minSalaryUsd)
         && (!filters.futureToo || !where.future || canApply(labelFor(job, where.future)))
+        // Jobs that do not say how many years they want stay in.
+        && (!filters.maxYears || (job.years ?? 0) <= filters.maxYears)
+        && (!filters.visaHelp || job.visa === 'offered')
+        && (!filters.relocationHelp || job.relocation === 'offered')
         && words.every((word) => prepare(job).text.includes(word)))
 }
 
