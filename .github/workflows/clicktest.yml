@@ -3,16 +3,12 @@ name: Click test the live site
 # Opens the published site, presses everything and prints what does not hold. It changes nothing on the site.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-on7x5e]
-    paths: [frontend/clicktest/**, .github/workflows/clicktest.yml]
 
 permissions:
   contents: read
 
 jobs:
   click:
-    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +36,7 @@ jobs:
   safari:
     strategy:
       fail-fast: false
-      matrix: { kind: [iphone] }
+      matrix: { kind: [mac, iphone] }
     runs-on: macos-latest
     timeout-minutes: 25
     defaults: { run: { working-directory: frontend } }
