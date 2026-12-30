@@ -10,7 +10,8 @@ import {
   ANYWHERE, type Focus, inFocus, LEVEL_ORDER, mixOf, openTo, type Part, PARTS, payOf, placesOf, ROLE_ORDER, tally, thisWeek, WORKPLACE_ORDER, workplaceOf,
 } from '../data/insights'
 import type { Job, SiteData } from '../data/jobs'
-import { preferences, useTracker } from '../data/storage'
+import { learnNext, STRONG } from '../data/match'
+import { preferences, profile, useTracker } from '../data/storage'
 import { LEVELS, plainDate, ROLES, WORKPLACES } from '../format'
 
 const percent = (part: number, whole: number) => (whole ? `${Math.round((100 * part) / whole)}%` : '0%')
@@ -146,6 +147,8 @@ export default function Insights({ data }: { data: SiteData }) {
             <Bars rows={byRole.map(bar(nameFor.role))} chosen={focus.role ? [focus.role] : []} onPick={(r) => pick('role', r)} />
           </Card>
 
+          <LearnNext jobs={jobs} chosen={focus.skills} onPick={(s) => pick('skills', s)} />
+
           <MyApplications />
 
           <Card wide title="Jobs over time" note="Every job in the tracker. What you pick above does not change this chart."
@@ -166,6 +169,20 @@ function top(rows: [string, number][], chosen: string[], count: number): [string
 
 function Tile({ name, value, hint }: { name: string; value: string; hint?: string }) {
   return <div className="tile"><dt>{name}</dt><dd>{value}{hint ? <span className="hint">{hint}</span> : null}</dd></div>
+}
+
+/** Which skill would open the most doors, for this reader. */
+function LearnNext({ jobs, chosen, onPick }: { jobs: Job[]; chosen: string[]; onPick: (skill: string) => void }) {
+  const mine = profile.use()
+  const rows = learnNext(jobs, mine)
+  return (
+    <Card title="Skills to learn next" table={rows.length ? { head: ['Skill', 'More strong matches'], rows } : undefined}
+      note={rows.length ? `How many more of these jobs would score ${STRONG} or more for you if you knew one more skill.` : undefined}>
+      {rows.length ? <Bars rows={rows.slice(0, 10).map(([s, n]) => ({ key: s, name: s, value: n, text: `+${n.toLocaleString()}`, hint: `${jobsIn(n)} would become a strong match` }))} chosen={chosen} onPick={onPick} />
+        : mine.skills.length ? <p className="nothing">No single skill would turn more of these jobs into a strong match.</p>
+        : <p className="nothing">Add your CV or pick your skills to see which one more would open the most jobs. <Link to="/match">Start</Link></p>}
+    </Card>
+  )
 }
 
 function MyApplications() {

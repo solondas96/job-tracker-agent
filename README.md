@@ -1,7 +1,7 @@
 # Job tracker
 
-Finds new data engineering jobs every day, shows which are remote, hybrid or on-site and who can apply from where, and
-tracks your applications.
+Finds new data engineering jobs every day, shows which are remote, hybrid or on-site and who can apply from where, scores each
+one against your CV, and tracks your applications.
 It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracker-agent/>
 
 ## Using it
@@ -15,7 +15,7 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
 | **Insights** | Interactive charts of the whole market: where the jobs are, remote or not, skills, pay and who is hiring. |
 | **Tracker** | Your applications, from Saved to Offer or Rejected, with notes and follow-up dates. |
 | **Sources** | How many job boards and company sites were read in the last check, how many have data jobs, and why any failed. |
-| **Settings** | The country you work from, the one you plan to move to, light or dark, and your backup. |
+| **Settings** | The country you work from, the one you plan to move to, your CV and skills, light or dark, and your backup. |
 
 ### Choosing what you see
 
@@ -69,6 +69,33 @@ fixed rules, not AI, so unusual wording can be missed. Check the original postin
 
 ![The key facts of a job, with the sentence each one comes from](docs/job.png)
 
+### Matching jobs to you
+
+Open **Settings**, then **Match to you**, and choose your CV, a PDF or a Word file (.docx). The app lists the skills and the years
+of experience it finds. Correct them, or tick your skills without a CV, and choose the roles and levels you want.
+
+The CV is read inside your browser. It is not sent anywhere and not stored. Only the skills, years, roles and levels you see on that
+screen are kept, in this browser.
+
+Every job then gets a score out of 100, and "best matches" in Today and Browse means the highest score.
+
+| Part | Points | How they are earned |
+| --- | --- | --- |
+| Skills asked for | 50 | The share of the must-have skills you have. When a posting lists fewer than 3 must-haves, the other tools it names count too. |
+| Experience | 20 | All of them when you have the years asked for, otherwise in proportion. |
+| Role and level | 20 | Half for a role you want, half for a level you want. |
+| Nice-to-have skills | 10 | The share you have. |
+
+A part the posting leaves out is not counted, and the rest is scaled up to 100. A posting that names fewer than 3 tools says "Too
+little detail to match" and is listed in the middle. The score does not include where you can apply from, which has its own label.
+
+Open a job to see where its points came from, which skills are missing, and which similar tool you already know. In **Insights**,
+**Skills to learn next** shows which one more skill would lift the most jobs to 70 or more.
+
+![The score of a job and what earned it](docs/match.png)
+
+A CV that is a scan or a picture has no text to read. Tick your skills by hand instead.
+
 ### Following a job
 
 Open a job to see who can apply and why the app thinks so, then follow it in the tracker. Changes save as you type.
@@ -87,7 +114,7 @@ Open a job to see who can apply and why the app thinks so, then follow it in the
 
 The jobs in these pictures are made up.
 
-**Your notes.** The job list is public, but your notes and settings are kept only in your browser. Clearing the browser's
+**Your notes.** The job list is public, but your notes, skills and settings are kept only in your browser. Clearing the browser's
 data deletes them, and Safari does that by itself after 7 days without a visit, so download a backup from Settings.
 
 **As an app.** On an iPhone, choose Share, then Add to Home Screen. In Safari on a Mac, choose File, then Add to Dock. The
@@ -145,7 +172,9 @@ If a daily check fails, the site keeps the last good list, GitHub sends an email
 | Job titles and levels | `backend/app/matching/roles.py` |
 | How remote, hybrid, on-site and the job type are recognised | `backend/app/matching/workplace.py` |
 | Years, visa, relocation, hours, languages and pay read from the text | `backend/app/matching/facts.py` |
-| The skills it looks for | `backend/app/matching/skills.py` |
+| The skills it looks for, in postings and in a CV | `backend/app/matching/skills.py`. Then run `uv run python -m app.matching.skills ../frontend/src/data/skills.json` and add new names to `SKILL_GROUPS` in `match.ts` |
+| How a job is scored, and which tools count as similar | `frontend/src/data/match.ts` |
+| How skills and years are read from a CV | `frontend/src/data/cv.ts` |
 | Company career sites read every day | `backend/app/companies.yaml` (the name in the address of their page on Greenhouse, Lever, Ashby, SmartRecruiters, Workable or Recruitee) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |

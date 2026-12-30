@@ -10,7 +10,7 @@ import { Shelf } from '../components/Shelf'
 import { ViewBar } from '../components/ViewBar'
 import { tally, thisWeek } from '../data/insights'
 import { countJobs, EVERYTHING, findJobs, type Job, newJobs, NO_FILTERS, type SiteData } from '../data/jobs'
-import { preferences, view as stored } from '../data/storage'
+import { preferences, profile, view as stored } from '../data/storage'
 import { dateTime, todayInWords } from '../format'
 
 /** At most one per company, so one employer cannot fill the shelf. */
@@ -41,16 +41,31 @@ function Week({ data }: { data: SiteData }) {
   )
 }
 
+/** Shown until there are skills to compare jobs with. */
+function Invite() {
+  return (
+    <section className="week">
+      <Icon name="check" size={26} />
+      <div>
+        <h2><Link to="/match" className="cover">See how well each job fits you</Link></h2>
+        <p className="hint">Add your CV or pick your skills. They stay in this browser.</p>
+      </div>
+      <Icon name="right" size={18} />
+    </section>
+  )
+}
+
 export function Today({ data }: { data: SiteData }) {
   const where = preferences.use()
   const kind = stored.use()
+  const mine = profile.use()
   const [view, setView] = useState<'open' | 'unclear'>('open')
   const fresh = newJobs(data)
-  const open = findJobs(fresh, where, NO_FILTERS, kind)
-  const vague = findJobs(fresh, where, { ...NO_FILTERS, labels: ['unclear'] }, kind)
+  const open = findJobs(fresh, where, NO_FILTERS, kind, mine)
+  const vague = findJobs(fresh, where, { ...NO_FILTERS, labels: ['unclear'] }, kind, mine)
   const run = data.runs[0]
   // On a quiet day the shelf still has something good on it.
-  const top = best(open.length >= 3 ? open : findJobs(data.jobs, where, NO_FILTERS, kind))
+  const top = best(open.length >= 3 ? open : findJobs(data.jobs, where, NO_FILTERS, kind, mine))
   const others = findJobs(fresh, where, NO_FILTERS).length - open.length
 
   return (
@@ -63,6 +78,7 @@ export function Today({ data }: { data: SiteData }) {
       {top.length ? (
         <Shelf title="Best matches">{top.map((job) => <JobCard key={job.id} job={job} ids={top.map((j) => j.id)} />)}</Shelf>
       ) : null}
+      {mine.skills.length ? null : <Invite />}
       <Week data={data} />
       <div className="section-head">
         <h2>New jobs</h2>

@@ -20,6 +20,8 @@ jobs:
       - run: uv run pytest
       - name: The front end knows the current data format
         run: uv run python -m app.site_data ../frontend/contract.json && git diff --exit-code ../frontend/contract.json
+      - name: The front end looks for the same skills
+        run: uv run python -m app.matching.skills ../frontend/src/data/skills.json && git diff --exit-code ../frontend/src/data/skills.json
 
   frontend:
     runs-on: ubuntu-latest
