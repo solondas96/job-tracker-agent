@@ -17,7 +17,8 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
   expect(problems).toEqual([])
-  const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  // Not window.innerWidth: a phone zooms out to fit a page that is too wide, and that number grows with it.
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth) - page.viewportSize()!.width
   expect(extra, 'the page must not scroll sideways').toBeLessThanOrEqual(0)
 })
 
@@ -155,6 +156,34 @@ test('a job shows what the posting states, and what it leaves out', async ({ pag
   await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByLabel('Asks for at most').selectOption('3')
   await expect(page.getByRole('button', { name: 'Show 0 jobs' })).toBeVisible()
+})
+
+test('the arrows of a shelf follow its cards', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'A phone has no arrows')
+  const place = (name: string) => page.getByRole('group', { name: 'Workplace' }).getByRole('button', { name, exact: true }).click()
+  const forward = page.getByRole('button', { name: 'Forward in Best matches' })
+  await expect(forward).toBeEnabled()
+  await place('Hybrid')
+  await expect(page.locator('.card')).toHaveCount(1)
+  await expect(forward).toBeDisabled()
+  await place('All')
+  await expect(forward).toBeEnabled()
+})
+
+test('pay that is not stated says so', async ({ page }) => {
+  await openJob(page, 'Senior Data Architect')
+  await expect(page.locator('.fact').filter({ has: page.getByText('Pay', { exact: true }) })).toContainText('Not stated')
+})
+
+test('every screen fits a small phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Phone only')
+  await page.setViewportSize({ width: 360, height: 740 })
+  const { jobs } = await (await page.request.get('data/jobs.json')).json()
+  for (const path of ['', 'jobs', `jobs/${jobs[0].id}`, 'insights', 'tracker', 'sources', 'settings', 'match', 'pay']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path || 'today').toBeLessThanOrEqual(360)
+  }
 })
 
 test('jobs can be stepped through without going back to the list', async ({ page }) => {
