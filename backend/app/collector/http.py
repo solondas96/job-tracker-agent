@@ -15,7 +15,7 @@ MAX_WAIT = 90.0
 
 # Seconds between two requests to the same site, so that thousands of boards never arrive in a burst.
 PAUSE = 0.1
-SLOWER = {"apply.workable.com": 0.25}
+SLOWER = {"apply.workable.com": 0.25, "www.arbeitnow.com": 2}
 _turns: dict[str, float] = {}
 _turns_lock = threading.Lock()
 
