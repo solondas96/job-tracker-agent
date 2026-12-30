@@ -148,6 +148,9 @@ class SiteData(BaseModel):
     boards: list[BoardGroup] = []
     history: list[Day] = Field(default=[], description="Oldest first, one for each day with a check")
     rates: dict[str, float] = Field(default={}, description="Units of each currency for one US dollar")
+    waiting: list[str] | None = Field(
+        default=None, description="Company boards the last run did not reach, which the next run reads"
+    )
     countries: list[Country]
     jobs: list[Job]
 

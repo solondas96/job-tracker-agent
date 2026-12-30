@@ -15,7 +15,9 @@ MAX_WAIT = 90.0
 
 # Seconds between two requests to the same site, so that thousands of boards never arrive in a burst.
 PAUSE = 0.1
-SLOWER = {"apply.workable.com": 0.5, "www.arbeitnow.com": 2}
+SLOWER = {"greenhouse.io": 0.2, "workable.com": 0.5, "recruitee.com": 0.5, "arbeitnow.com": 2}
+# After "too many requests", three times as long each time.
+REFUSED_WAIT = 10.0
 _turns: dict[str, float] = {}
 _turns_lock = threading.Lock()
 
@@ -28,17 +30,22 @@ class FeedError(Exception):
         self.status = status
 
 
-def pause(host: str, seconds: float) -> None:
+def site_of(url: str) -> str:
+    """On Recruitee every company has an address of its own, but they all share one limit."""
+    return ".".join(httpx.URL(url).host.split(".")[-2:])
+
+
+def pause(site: str, seconds: float) -> None:
     """A site that says "too many requests" gets a break from every worker, not only from the one it told."""
     with _turns_lock:
-        _turns[host] = max(_turns.get(host, 0), time.monotonic() + seconds)
+        _turns[site] = max(_turns.get(site, 0), time.monotonic() + seconds)
 
 
-def take_turn(host: str) -> None:
+def take_turn(site: str) -> None:
     with _turns_lock:
         now = time.monotonic()
-        turn = max(now, _turns.get(host, 0))
-        _turns[host] = turn + SLOWER.get(host, PAUSE)
+        turn = max(now, _turns.get(site, 0))
+        _turns[site] = turn + SLOWER.get(site, PAUSE)
     if turn > now:
         time.sleep(turn - now)
 
@@ -69,7 +76,7 @@ def request(client: httpx.Client, url: str, *, attempts: int = 3, **kwargs) -> h
     problem = ""
     for attempt in range(attempts):
         response = None
-        take_turn(httpx.URL(url).host)
+        take_turn(site_of(url))
         try:
             response = client.get(url, **kwargs)
             if response.status_code not in RETRY_STATUSES:
@@ -80,7 +87,8 @@ def request(client: httpx.Client, url: str, *, attempts: int = 3, **kwargs) -> h
         if attempt + 1 < attempts:
             wait = _wait(response, attempt)
             if response is not None and response.status_code == 429:
-                pause(httpx.URL(url).host, wait)
+                wait = max(wait, min(REFUSED_WAIT * 3**attempt, MAX_WAIT))
+                pause(site_of(url), wait)
             log.info("%s from %s, retrying in %.0fs", problem, httpx.URL(url).host, wait)
             time.sleep(wait)
     raise FeedError(f"{problem} after {attempts} attempts", response.status_code if response is not None else None)

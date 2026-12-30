@@ -709,6 +709,22 @@
             "title": "Rates",
             "type": "object"
           },
+          "waiting": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Company boards the last run did not reach, which the next run reads",
+            "title": "Waiting"
+          },
           "countries": {
             "items": {
               "$ref": "#/components/schemas/Country"
