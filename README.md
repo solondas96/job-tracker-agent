@@ -50,6 +50,9 @@ installed app keeps its own notes, so download a backup in the browser first and
 1. In the repository, open Settings, then Pages, and set Source to **GitHub Actions**.
 2. Merge to `main`, or open Actions, choose **Daily check** and press **Run workflow**.
 
+GitHub sometimes starts a run hours late or skips it. Two backup times, 11:10 AM and 3:10 PM India time, then do the check.
+They do nothing when the list was already checked in the last 8 hours.
+
 If a daily check fails, the site keeps the last good list, GitHub sends an email, and after 36 hours the site says so.
 
 ## Changing what it looks for
@@ -60,7 +63,7 @@ If a daily check fails, the site keeps the last good list, GitHub sends an email
 | Company career sites | `backend/app/companies.yaml` (the name in the address of their Greenhouse, Lever or Ashby page) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |
-| Time of the daily check | `cron` in `.github/workflows/daily.yml`, in UTC |
+| Times of the daily check | `cron` in `.github/workflows/daily.yml`, in UTC |
 
 Pushing a change to the sources or rules on a branch runs **Check live job feeds**, which prints what each source returns.
 

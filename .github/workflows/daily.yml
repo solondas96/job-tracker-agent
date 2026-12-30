@@ -3,7 +3,10 @@ name: Daily check
 # Reads every source, then publishes the screens and the new job list to GitHub Pages.
 on:
   schedule:
-    - cron: "40 1 * * *" # 7:10 AM in India. GitHub can start it later when it is busy.
+    # 7:10 AM in India. GitHub sometimes starts a run hours late or not at all, so two more times back it up.
+    - cron: "40 1 * * *"
+    - cron: "40 5 * * *"
+    - cron: "40 9 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -15,13 +18,30 @@ concurrency:
   group: daily-check
 
 jobs:
+  due:
+    # A backup time does nothing when the list was already checked in the last 8 hours.
+    runs-on: ubuntu-latest
+    outputs: { run: "${{ steps.age.outputs.run }}" }
+    steps:
+      - id: age
+        run: |
+          LIST="https://$GITHUB_REPOSITORY_OWNER.github.io/${GITHUB_REPOSITORY#*/}/data/jobs.json"
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(curl -fsS --retry 3 "$LIST?at=$(date +%s)" | jq -r '.runs[0].started_at' || true)
+            checked=$(date -d "${last:-1970-01-01}" +%s || echo 0)
+            if [ $(( $(date +%s) - checked )) -lt $(( 8 * 3600 )) ]; then run=false; fi
+            echo "Last checked: ${last:-unknown}"
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
   tests:
     if: github.event_name == 'push' # the daily run publishes code that already passed
     uses: ./.github/workflows/tests.yml
 
   publish:
-    needs: tests
-    if: ${{ !cancelled() && needs.tests.result != 'failure' && github.ref == 'refs/heads/main' }}
+    needs: [due, tests]
+    if: ${{ !cancelled() && needs.due.outputs.run == 'true' && needs.tests.result != 'failure' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
