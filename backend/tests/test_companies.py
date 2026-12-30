@@ -114,6 +114,7 @@ def test_slogans_and_clients_are_not_facts_about_the_company():
         "Acme",
         "Acme is a metrics driven company and data is key.\nAcme runs payment terminals for small shops in Kenya.",
     ) == ("Acme runs payment terminals for small shops in Kenya.")
+    assert intro("Acme", "About us\nThat pushes people like us, and it deepens our need for good colleagues.") == ""
     assert funding("Acme", "Backed by licences in 40+ markets, we make it simple for our partners to grow.") == ""
     assert funding("Acme", "We are backed by Foundry Ventures and others.")
     assert size("Level Recruitment AB", "We have over 1,800 employees.") == ""

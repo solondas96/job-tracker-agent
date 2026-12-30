@@ -23,7 +23,7 @@ NOT_ABOUT = rx(
 # True of any company, or about one team in it.
 EMPTY = rx(
     r"\bdata(?: \w+)? teams?\b|\bplatform team\b|\bteam at\b|\bdata is\b|\b(?:metrics?|data)[- ]driven company\b|\bbelieves? (?:that|in)\b|^welcome to\b|\bpeople matter\b|\bhere to\b"
-    r"|\binside \w+|\bambition\b|\bserve and connect\b"
+    r"|\binside \w+|\bambition\b|\bserve and connect\b|\bcommitted to creating\b|\bworkflow:|\bengineering team\b|\bsafe and reliable\b|\bour culture\b"
 )
 SAYS = (
     r"(?:is|are|was|provides?|builds?|helps?|makes?|offers?|develops?|operates?|enables?|powers?|creates?|delivers?|serves?|connects?|runs?|designs?|brings?|gives?|combines?|specializ\w+|specialis\w+"
@@ -32,7 +32,7 @@ SAYS = (
 WE_SAY = rx(
     rf"^(?:we(?:'|’)re (?:an?|the|on a mission|building|making|helping)\b|(?:we|wir|vi|our (?:company|platform|products?|software|technology)) (?:\w+ly )?{SAYS}\b)"
 )
-OURS = rx(r"\b(?:we|our|wir|unsere?|vi|vår\w*)\b")
+OURS = rx(rf"\b(?:we (?:built|turn|{SAYS})|our (?:platform|products?|software|customers))\b")
 # These write about their clients as often as about themselves.
 HIRES_FOR_OTHERS = rx(r"recruit|rekryter|bemanning|staffing|interim|personalvermittlung|headhunt")
 
