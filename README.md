@@ -179,7 +179,7 @@ one page at a time with a pause in between.
 GitHub sometimes starts a run hours late or skips it. Two backup times, 11:10 AM and 3:10 PM India time, then do the check.
 They do nothing when the list was already checked in the last 8 hours.
 
-If a daily check fails, the site keeps the last good list, GitHub sends an email, and after 36 hours the site says so.
+Publishing gets a second try when GitHub does not find the new files at once. If a daily check still fails, the site keeps the last good list, GitHub sends an email, and after 36 hours the site says so.
 
 ## Changing what it looks for
 
