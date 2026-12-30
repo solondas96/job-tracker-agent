@@ -37,7 +37,6 @@ def main() -> int:
     feeds = [
         *load_companies(),
         *chance.sample(boards, min(len(boards), 300)),
-        Himalayas(["IN"]),
         Jobicy(),
         Platsbanken(),
     ]

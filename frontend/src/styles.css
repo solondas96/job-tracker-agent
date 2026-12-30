@@ -382,7 +382,7 @@ summary { cursor: pointer; color: var(--tint); min-height: 44px; padding: .6rem 
 blockquote { margin-top: .7rem; padding: .75rem 1rem; border-radius: 14px; background: var(--fill); overflow-wrap: anywhere; }
 .sheet blockquote, .sheet .group { background: light-dark(#f2f2f7, #2c2c2e); }
 .key-facts { margin: 0; }
-.fact { flex-wrap: wrap; align-items: baseline; }
+.fact { flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .1rem .8rem; }
 .fact dt { color: var(--quiet); }
 .fact dd { display: grid; margin: 0; text-align: right; }
 .fact dd strong { font-weight: 600; }
