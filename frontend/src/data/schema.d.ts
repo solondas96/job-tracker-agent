@@ -29,6 +29,64 @@ export interface components {
             /** With Jobs */
             with_jobs: number;
         };
+        /**
+         * Company
+         * @description What its postings say about a company with open jobs. The rest of its page is counted from the jobs.
+         */
+        Company: {
+            /**
+             * Id
+             * @description Its name without spaces, capitals or endings such as Inc, used in the address
+             */
+            id: string;
+            /**
+             * Names
+             * @description Every way the open jobs spell it
+             */
+            names: string[];
+            /**
+             * About
+             * @description The first lines of its own introduction
+             * @default
+             */
+            about: string;
+            /**
+             * Size
+             * @description The sentence that says how many people work there
+             * @default
+             */
+            size: string;
+            /**
+             * Funding
+             * @description The sentence on investors, funding or being listed
+             * @default
+             */
+            funding: string;
+            /**
+             * Url
+             * @description The posting these sentences come from
+             * @default
+             */
+            url: string;
+            /**
+             * Uk Sponsor
+             * @description It has a job in the UK, and its name is on the register of visa sponsors
+             * @default false
+             */
+            uk_sponsor: boolean;
+            /**
+             * Closed
+             * @description Data jobs taken down in the last 90 days
+             * @default 0
+             */
+            closed: number;
+            /**
+             * Days Open
+             * @description How long those stayed up, the middle value
+             * @default null
+             */
+            days_open: number | null;
+        };
         /** Country */
         Country: {
             /** Code */
@@ -328,6 +386,11 @@ export interface components {
             waiting: string[] | null;
             /** Countries */
             countries: components["schemas"]["Country"][];
+            /**
+             * Companies
+             * @default []
+             */
+            companies: components["schemas"]["Company"][];
             /** Jobs */
             jobs: components["schemas"]["Job"][];
         };

@@ -99,6 +99,17 @@ Open a job to see where its points came from, which skills are missing, and whic
 
 A CV that is a scan or a picture has no text to read. Tick your skills by hand instead.
 
+### Reading about a company
+
+Open a job and press the company's name. Its page adds up what its own postings say: open data jobs, workplaces, countries,
+experience, pay, visa answers, tools, and how long its jobs stay up. Size and funding are shown only when a posting states them, with
+the sentence. Few do, so there are links to look the company up on LinkedIn, Crunchbase and Glassdoor.
+
+**Licensed sponsor** under UK visas means that the company has a data job in the UK and that a company of the same name is on the UK
+government's [register of licensed sponsors](https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers). It does not mean that this job comes with a visa.
+
+![A company page](docs/company.png)
+
 ### Following a job
 
 Open a job to see who can apply and why the app thinks so, then follow it in the tracker. Changes save as you type.
@@ -133,6 +144,8 @@ installed app keeps its own notes, so download a backup in the browser first and
 - **Front end** (`frontend/`, React). The screens read that file. They are published to GitHub Pages together.
 - Exchange rates come from [Frankfurter](https://frankfurter.dev), which collects those of central banks. If it cannot be read, the
   last known rates are used.
+- The UK's register of visa sponsors comes from [GOV.UK](https://www.gov.uk/help/reuse-govuk-content) and contains public sector
+  information licensed under the Open Government Licence v3.0. If it cannot be read, the last known answers are kept.
 - The two share only the file format in `backend/app/site_data.py`. The front end's types are made from it.
 
 ### Where the jobs come from
@@ -174,6 +187,7 @@ Publishing gets a second try when GitHub does not find the new files at once. If
 | --- | --- |
 | Job titles and levels | `backend/app/matching/roles.py` |
 | How remote, hybrid, on-site and the job type are recognised | `backend/app/matching/workplace.py` |
+| What postings say about a company, its size and its funding | `backend/app/matching/companies.py` |
 | Years, visa, relocation, hours, languages and pay read from the text | `backend/app/matching/facts.py` |
 | The skills it looks for, in postings and in a CV | `backend/app/matching/skills.py`. Then run `uv run python -m app.matching.skills ../frontend/src/data/skills.json` and add new names to `SKILL_GROUPS` in `match.ts` |
 | How a job is scored, and which tools count as similar | `frontend/src/data/match.ts` |
@@ -186,7 +200,7 @@ Publishing gets a second try when GitHub does not find the new files at once. If
 Pushing a change to the sources or rules on a branch runs **Check live job feeds**, which prints what each source returns.
 
 `uv run python -m app.collector.check_facts 100` prints what was read from 100 real postings beside the sentences it came from, to
-judge a change to the rules.
+judge a change to the rules. `app.collector.check_companies` does the same for company introductions, sizes and funding.
 
 ## Working on it
 

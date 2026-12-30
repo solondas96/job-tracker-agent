@@ -33,12 +33,12 @@ export function KeyFacts({ job, rates }: { job: Job; rates: SiteData['rates'] })
   )
 }
 
-function Fact({ name, value, tone = '', source, children }: { name: string; value: string; tone?: string; source?: string; children?: ReactNode }) {
+export function Fact({ name, value, tone = '', source, children }: { name: string; value: string; tone?: string; source?: string; children?: ReactNode }) {
   const empty = !value && !children
   return (
     <div className="row fact">
       <dt>{name}</dt>
-      <dd className={empty ? 'unstated' : tone}>{empty ? 'Not stated' : <>{value ? <strong>{value}</strong> : null}{children}</>}</dd>
+      {empty && source ? null : <dd className={empty ? 'unstated' : tone}>{empty ? 'Not stated' : <>{value ? <strong>{value}</strong> : null}{children}</>}</dd>}
       {source ? <dd className="source">“{source}”</dd> : null}
     </div>
   )

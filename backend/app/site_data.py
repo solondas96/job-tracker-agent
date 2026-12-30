@@ -141,6 +141,22 @@ class Country(BaseModel):
     name: str
 
 
+class Company(BaseModel):
+    """What its postings say about a company with open jobs. The rest of its page is counted from the jobs."""
+
+    id: str = Field(description="Its name without spaces, capitals or endings such as Inc, used in the address")
+    names: list[str] = Field(description="Every way the open jobs spell it")
+    about: str = Field(default="", description="The first lines of its own introduction")
+    size: str = Field(default="", description="The sentence that says how many people work there")
+    funding: str = Field(default="", description="The sentence on investors, funding or being listed")
+    url: str = Field(default="", description="The posting these sentences come from")
+    uk_sponsor: bool = Field(
+        default=False, description="It has a job in the UK, and its name is on the register of visa sponsors"
+    )
+    closed: int = Field(default=0, description="Data jobs taken down in the last 90 days")
+    days_open: int | None = Field(default=None, description="How long those stayed up, the middle value")
+
+
 class SiteData(BaseModel):
     version: Literal[1] = 1
     runs: list[Run] = Field(description="Newest first")
@@ -152,6 +168,7 @@ class SiteData(BaseModel):
         default=None, description="Company boards the last run did not reach, which the next run reads"
     )
     countries: list[Country]
+    companies: list[Company] = []
     jobs: list[Job]
 
 
