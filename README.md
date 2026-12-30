@@ -12,6 +12,7 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
 | --- | --- |
 | **Today** | Jobs found since the last check, best matches first. Jobs whose country is unclear are listed apart. |
 | **Browse** | Every open job. Search by company, tool or title, pick a role, or filter by country, level and salary. |
+| **Insights** | Interactive charts of the whole market: where the jobs are, remote or not, skills, pay and who is hiring. |
 | **Tracker** | Your applications, from Saved to Offer or Rejected, with notes and follow-up dates. |
 | **Sources** | How many job boards and company sites were read in the last check, how many have data jobs, and why any failed. |
 | **Settings** | The country you work from, the one you plan to move to, light or dark, and your backup. |
@@ -37,6 +38,21 @@ stated" instead of guessing. When you pick, for example, Hybrid, it tells you ho
 
 Today and Browse start with the first two. The others are under Filters. Jobs open to the country you plan to move to are
 marked as well.
+
+### Reading the charts
+
+![Insights, with a world map and charts](docs/insights.png)
+
+Press a bar, a country or a colour and every other chart follows. Press several to combine them, for example India, hybrid
+and Spark. **Show jobs** then opens exactly those jobs in Browse. **Open to India** limits everything to jobs you can apply for.
+Every chart can also be read as a table.
+
+- **Pay** is in US dollars a year and uses only jobs that state it, so a group needs at least 5 of them to appear.
+- **Skills** are the tools named in the postings, as a share of the jobs that name any.
+- **Jobs over time** gains a point each day. It starts on the day the charts first went live.
+- **My applications** is counted in your browser and never leaves it.
+
+### Following a job
 
 Open a job to see who can apply and why the app thinks so, then follow it in the tracker. Changes save as you type.
 
@@ -122,6 +138,8 @@ npm run e2e      # browser tests on made-up jobs
 ```
 
 `SHOTS=/tmp/shots npm run e2e` also saves a picture of every screen, which is where the ones in `docs/` come from.
+
+The country outlines on the map are made by `frontend/scripts/make-map.mjs` from Natural Earth, which is in the public domain.
 
 After changing `site_data.py`, run `uv run python -m app.site_data ../frontend/contract.json` and then `npm run types`.
 

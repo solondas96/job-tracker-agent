@@ -36,6 +36,20 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * Day
+         * @description One day in the history behind the charts.
+         */
+        Day: {
+            /** Date */
+            date: string;
+            /** Open */
+            open: number;
+            /** New */
+            new: number;
+            /** Closed */
+            closed: number;
+        };
         /** Feed */
         Feed: {
             /**
@@ -208,6 +222,12 @@ export interface components {
              * @default []
              */
             boards: components["schemas"]["BoardGroup"][];
+            /**
+             * History
+             * @description Oldest first, one for each day with a check
+             * @default []
+             */
+            history: components["schemas"]["Day"][];
             /** Countries */
             countries: components["schemas"]["Country"][];
             /** Jobs */

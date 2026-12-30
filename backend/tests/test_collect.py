@@ -278,3 +278,15 @@ def test_thousands_of_jobs_are_matched_quickly():
     began = time.monotonic()
     assert run(first, FakeFeed("himalayas", many)).runs[0].new_jobs == 0
     assert time.monotonic() - began < 15
+
+
+def test_history_has_one_entry_a_day_and_starts_without_a_jump():
+    first = run(None, FakeFeed("himalayas", [raw("1")]))
+    [day] = first.history
+    assert (day.open, day.new, day.closed) == (1, 0, 0)
+    second = run(first, FakeFeed("himalayas", [raw("1"), raw("2", company="Other")]))
+    [day] = second.history
+    assert (day.open, day.new) == (2, 1)
+    second.history[0].date = "2026-01-01"
+    third = run(second, FakeFeed("himalayas", [raw("1"), raw("2", company="Other"), raw("3", company="Third")]))
+    assert [(d.open, d.new) for d in third.history] == [(2, 1), (3, 1)]

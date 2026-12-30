@@ -1,5 +1,8 @@
 import { type ChangeEvent, useState } from 'react'
 
+import { Link } from 'react-router'
+
+import { Icon } from '../components/Icon'
 import { Problem } from '../components/Problem'
 import { Screen } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
@@ -41,6 +44,8 @@ export function Settings({ data }: { data: SiteData }) {
         <h2>Appearance</h2>
         <Segmented label="Appearance" value={look} onChange={(next) => { try { appearance.write(next) } catch (problem) { setError(problem as Error) } }}
           options={[{ value: 'system', name: 'Automatic' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }]} />
+        <h2>The job list</h2>
+        <div className="group"><Link className="row link" to="/sources"><div>Sources and daily checks</div><Icon name="right" size={18} /></Link></div>
         <Backup />
       </div>
     </Screen>

@@ -30,13 +30,14 @@ from app.collector.sources.platsbanken import Platsbanken
 from app.collector.store import JobBook, prepare
 from app.matching.places import country_name
 from app.matching.roles import match_role
-from app.site_data import BoardGroup, Country, Job, Run, SiteData
+from app.site_data import BoardGroup, Country, Day, Job, Run, SiteData
 from app.site_data import Feed as FeedRecord
 
 log = logging.getLogger("collector")
 
 ACCEPT_DROP_AFTER = 3
 KEEP_RUNS = 30
+KEEP_DAYS = 730
 WORKERS = 24
 MANY_FAILED = 0.1
 SEARCH_COUNTRIES = ["IN", "AE"]
@@ -194,11 +195,22 @@ def collect(previous: SiteData | None, feeds: Sequence[Feed], client: httpx.Clie
         runs=[run, *(previous.runs if previous else [])][:KEEP_RUNS],
         feeds=records,
         boards=boards,
+        history=add_day(previous.history if previous else [], run, len(jobs)),
         countries=sorted(
             (Country(code=c.alpha_2, name=country_name(c.alpha_2)) for c in pycountry.countries), key=lambda c: c.name
         ),
         jobs=jobs,
     )
+
+
+def add_day(history: list[Day], run: Run, open_jobs: int) -> list[Day]:
+    date = run.started_at.date().isoformat()
+    # On the first day every job is new to the tracker, which says nothing about hiring.
+    new, closed = (run.new_jobs, run.closed_jobs) if history else (0, 0)
+    if history and history[-1].date == date:
+        *history, today = history
+        new, closed = new + today.new, closed + today.closed
+    return [*history, Day(date=date, open=open_jobs, new=new, closed=closed)][-KEEP_DAYS:]
 
 
 def run_status(records: list[FeedRecord], checked: int, failed: int) -> str:
