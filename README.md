@@ -48,9 +48,24 @@ and Spark. **Show jobs** then opens exactly those jobs in Browse. **Open to Indi
 Every chart can also be read as a table.
 
 - **Pay** is in US dollars a year and uses only jobs that state it, so a group needs at least 5 of them to appear.
-- **Skills** are the tools named in the postings, as a share of the jobs that name any.
+- **Skills** are the tools and ways of working named in the postings, as a share of the jobs that name any.
 - **Jobs over time** gains a point each day. It starts on the day the charts first went live.
 - **My applications** is counted in your browser and never leaves it.
+
+### Reading a job
+
+Open a job to see what the posting states, each fact with the employer's own sentence. What it leaves out says "Not stated".
+
+| Fact | How it is read |
+| --- | --- |
+| Experience | The number of years asked for. When there are several, the highest one. Nice-to-haves do not count. |
+| Pay | As stated, and in the currencies of the two countries in your settings, at the day's exchange rates. |
+| Visa and relocation help | Offered or not offered. When a posting says both, it counts as not offered. |
+| Working hours | Turned into your own time when the posting names one time zone. |
+| Skills | **Must have** comes from the list of requirements, **Nice to have** from optional ones, and **Also named** from the rest. |
+
+Under Filters in Browse, limit the years asked for, or show only jobs that offer visa or relocation help. The reading is done by
+fixed rules, not AI, so unusual wording can be missed. Check the original posting before you apply.
 
 ### Following a job
 
@@ -81,7 +96,11 @@ installed app keeps its own notes, so download a backup in the browser first and
 - **Back end** (`backend/`, Python). Every day at 7:10 AM India time, a GitHub Actions job reads the sources
   below. It keeps data engineering jobs of every level, works out the workplace, the job type and which countries can apply,
   merges the same job seen on several sites, and writes one file, `data/jobs.json`. It starts from the file published the day before.
+  A second file, `data/signals.json`, remembers closed jobs for 90 days and the skills in each day's new jobs. The screens do not
+  load it yet. It is there for charts of rising skills and reposted jobs, which need a few weeks of history.
 - **Front end** (`frontend/`, React). The screens read that file. They are published to GitHub Pages together.
+- Exchange rates come from [Frankfurter](https://frankfurter.dev), which collects those of central banks. If it cannot be read, the
+  last known rates are used.
 - The two share only the file format in `backend/app/site_data.py`. The front end's types are made from it.
 
 ### Where the jobs come from
@@ -117,12 +136,17 @@ If a daily check fails, the site keeps the last good list, GitHub sends an email
 | --- | --- |
 | Job titles and levels | `backend/app/matching/roles.py` |
 | How remote, hybrid, on-site and the job type are recognised | `backend/app/matching/workplace.py` |
+| Years, visa, relocation, hours, languages and pay read from the text | `backend/app/matching/facts.py` |
+| The skills it looks for | `backend/app/matching/skills.py` |
 | Company career sites read every day | `backend/app/companies.yaml` (the name in the address of their page on Greenhouse, Lever, Ashby, SmartRecruiters, Workable or Recruitee) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |
 | Times of the daily check | `cron` in `.github/workflows/daily.yml`, in UTC |
 
 Pushing a change to the sources or rules on a branch runs **Check live job feeds**, which prints what each source returns.
+
+`uv run python -m app.collector.check_facts 100` prints what was read from 100 real postings beside the sentences it came from, to
+judge a change to the rules.
 
 ## Working on it
 

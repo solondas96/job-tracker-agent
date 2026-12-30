@@ -47,6 +47,7 @@ def main() -> int:
                 found += [(feed, p) for p in future.result() if is_wanted(p)]
             except (FeedError, KeyError, TypeError, ValueError, AttributeError):
                 continue
+    print(f"{len(found)} postings read", flush=True)
     began = time.monotonic()
     jobs = [prepare(feed, p, datetime.now(UTC)) for feed, p in found]
     print(f"{len(jobs)} jobs understood in {time.monotonic() - began:.1f}s")

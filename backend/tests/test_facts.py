@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app.matching.facts import Hours, Pay, read_facts, read_hours, read_pay, split_skills, years_needed
@@ -133,3 +135,12 @@ def test_languages():
     assert read_facts("Fluent French (spoken and written) is mandatory.").languages == ["French"]
     assert read_facts("Fluent in English; German is a plus").languages == []
     assert read_facts("Sehr gut. German (C1) required.").languages == ["German"]
+
+
+def test_odd_text_is_read_quickly():
+    began = time.monotonic()
+    for text in ("5" + " " * 5000 + "x", "Visa " * 2000, "$100,000 " * 1000, "- " * 4000, "a" * 8000):
+        read_facts(text)
+        read_pay(text)
+        read_hours(text)
+    assert time.monotonic() - began < 3

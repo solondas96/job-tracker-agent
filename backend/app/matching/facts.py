@@ -52,6 +52,11 @@ NICE_SENTENCE = rx(
 BULLET = re.compile(r"^[\s•·▪●◦*–—-]+")
 
 
+def tidy(text: str) -> str:
+    """Single spaces. Long runs of them, which some sites send, would make the patterns below very slow."""
+    return re.sub(r"[^\S\n]+", " ", text)
+
+
 def heading_of(line: str) -> str | None:
     text = BULLET.sub("", line).strip()
     if BULLET.match(line) or len(text) > 80 or len(text.split()) > 10 or text.endswith((".", ";", ",")):
@@ -197,6 +202,7 @@ class Hours:
 
 def read_hours(note: str) -> Hours:
     """From the sentence on working hours. Only a sentence naming exactly one time zone can be converted."""
+    note = tidy(note)
     zones = [name for name, words in ZONE_WORDS.items() if words.search(note)]
     zone = zones[0] if len(zones) == 1 else ""
     overlap = OVERLAP.search(note)
@@ -286,7 +292,7 @@ class Pay:
 def read_pay(description: str) -> Pay | None:
     """A salary range written in the text. Different ranges for different places are left alone."""
     found: set[Pay] = set()
-    for sentence in sentences(description):
+    for sentence in sentences(tidy(description)):
         for m in PAY.finditer(sentence):
             first, a, ka, _, second, b, kb, code = m.groups()
             near = sentence[max(0, m.start() - 120) : m.end() + 80]
@@ -327,6 +333,7 @@ class Facts:
 
 
 def read_facts(description: str) -> Facts:
+    description = tidy(description)
     must, nice = split_skills(description)
     years, years_evidence = years_needed(description)
     visa, visa_evidence = offer(description, VISA_HINT, VISA_NO, VISA_YES, VISA_OTHER)
