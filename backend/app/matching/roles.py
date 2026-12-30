@@ -13,6 +13,7 @@ EXCLUDED = rx(
     r"\bdata[- ]?cent(er|re)s?\b|\bdata entry\b|\bmechanical\b|\bcivil\b|\belectrical\b|\bannotat|\btrainer\b"
     r"|\b(product|program(me)?|project|account|delivery|people|general|partner|marketing|community|success) manager\b"
     r"|\bsales\b|\bpre-?sales\b|\brecruiter\b|\bsolutions? engineer\b|\bsupport engineer(ing)?\b|\bcustomer (success|support|service|experience|solutions?|engineer)\b"
+    r"|\b(director|head|president|[as]?vp)\b\W+(of )?product\b(?!\s+(data|engineering|analytics))"
     r"|\btalent (pool|community)\b|\bspontaneous\b|\bfuture opportunit"
     r"|\badvocate\b|\bevangelist\b|\bspecialist solutions? architect\b|\bdata migration\b|\bmaster data\b|\btest data\b"
 )
@@ -34,7 +35,7 @@ FAMILIES: list[tuple[str, re.Pattern[str]]] = [
     (
         "data_architect",
         rx(
-            r"\bdata\b[\w\s&/,-]{0,30}\barchitect(ure)?\b|\barchitect\b[\s,:–-]+(big )?data\b"
+            r"\bdata\b[\w\s&/,-]{0,30}\barchitect(ure)?\b|\barchitect\b[\s,:–-]+(big )?data\b(?! labs?\b)"
             r"|\b(databricks|snowflake|lakehouse) architect\b"
             r"|\bdaten?architekt|\bdataarkitekt|\barchitecte (big )?data\b|\barquitect[oa] de d(atos|ados)\b"
         ),
@@ -76,7 +77,7 @@ MANAGED: list[tuple[str, re.Pattern[str]]] = [
 ]
 JUNIOR = rx(
     r"\bj[uú]nior\b|\bintern(ship)?\b|\bjunior\b|\bjr\b|\bassociate\b|\bgraduate\b|\bentry[- ]level\b|\btrainee\b|\bco-?op\b"
-    r"|\bapprentice|\bworking student\b|\bwerkstudent"
+    r"|\bnew (college )?grad\b|\bncg\b|\bapprentice|\bworking student\b|\bwerkstudent"
 )
 
 LEVELS: list[tuple[str, re.Pattern[str]]] = [

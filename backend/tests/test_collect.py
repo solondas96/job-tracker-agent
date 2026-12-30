@@ -296,3 +296,24 @@ def test_a_site_that_wants_no_more_requests_is_left_for_another_day():
     refused = FakeFeed("workable:x", [], found=True, error=FeedError("HTTP 429", 429))
     second = run(first, FakeFeed("jobicy", []), refused, *boards(3))
     assert (len(second.jobs), second.runs[0].status, second.boards[0].failed) == (1, "ok", 0)
+
+
+def test_a_job_listed_several_times_by_one_company_is_shown_once():
+    now = datetime.now(UTC)
+    feed = FakeFeed(
+        "greenhouse:acme",
+        [
+            raw("3", posted_at=now),
+            raw("1", posted_at=now - timedelta(days=9)),
+            raw("2", posted_at=now - timedelta(days=2), locations=["Germany"]),
+        ],
+    )
+    data = run(run(None, feed), feed)
+    assert {j.postings[0].external_id for j in data.jobs} == {"1", "2"}
+    assert (data.runs[0].new_jobs, data.runs[0].closed_jobs) == (0, 0)
+
+
+def test_jobs_a_forgotten_board_still_shows_after_a_year_are_left_out():
+    old = [raw("1", posted_at=datetime.now(UTC) - timedelta(days=400))]
+    assert run(None, FakeFeed("recruitee:acme", old, found=True)).jobs == []
+    assert len(run(None, FakeFeed("greenhouse:acme", old)).jobs) == 1

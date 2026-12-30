@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zlib import crc32
 
@@ -46,6 +46,7 @@ MANY_FAILED = 0.1
 TWO_WEEKS = {"workable"}
 # Seconds for boards found automatically. Any not reached keep their jobs and are read on another day.
 READ_FOR = 25 * 60
+FORGOTTEN = timedelta(days=365)
 SEARCH_COUNTRIES = ["IN", "AE"]
 
 
@@ -84,6 +85,17 @@ def looks_wrong(history: list[tuple[str, int]], fetched: int) -> str:
     return f"Returned {fetched} jobs, usually about {usual:.0f}. Nothing was marked closed."
 
 
+def worth_listing(feed: Feed, postings: list[RawPosting], now: datetime) -> list[RawPosting]:
+    """One of each job a company lists several times over, and none that a forgotten board still shows years later."""
+    kept: dict[tuple, RawPosting] = {}
+    # The oldest is kept, so that a repeat added later does not replace the job people already know.
+    for posting in sorted(postings, key=lambda p: (p.posted_at or now, p.external_id)):
+        if feed.found and posting.posted_at and now - posting.posted_at > FORGOTTEN:
+            continue
+        kept.setdefault((posting.company, posting.title.strip().lower(), *sorted(posting.locations)), posting)
+    return list(kept.values())
+
+
 @dataclass
 class Reading:
     fetched: int
@@ -99,9 +111,8 @@ def read(feed: Feed, client: httpx.Client | None, now: datetime) -> Reading:
         if feed.found and error.status in (404, 410):  # the company closed its board
             return Reading(0, [], set())
         raise
-    return Reading(
-        len(postings), [prepare(feed, p, now) for p in postings if is_wanted(p)], {p.external_id for p in postings}
-    )
+    wanted = worth_listing(feed, [p for p in postings if is_wanted(p)], now)
+    return Reading(len(postings), [prepare(feed, p, now) for p in wanted], {p.external_id for p in postings})
 
 
 def read_in_time(

@@ -214,7 +214,7 @@ class SmartRecruiters(CompanyFeed):
             title=job["name"],
             company=self.company,
             description="\n".join(text_for(job["name"], (x or {}).get("text")) for x in sections).strip(),
-            locations=[", ".join(x for x in (place.get("city"), place.get("region"), country) if x)],
+            locations=[", ".join(x for x in (place.get("city"), place.get("region"), country) if x and x != "N/A")],
             workplace=REMOTE if place.get("remote") else HYBRID if place.get("hybrid") else UNSTATED,
             employment=named_employment((job.get("typeOfEmployment") or {}).get("label")),
             posted_at=from_iso(job.get("releasedDate")),
