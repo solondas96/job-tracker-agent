@@ -1,4 +1,4 @@
-"""Decide from the job title whether a job is one of the wanted roles, and at what level."""
+"""Decide from the job title whether a job is data engineering, which kind, and at what level."""
 
 import re
 from dataclasses import dataclass
@@ -8,13 +8,10 @@ def rx(pattern: str) -> re.Pattern[str]:
     return re.compile(pattern, re.IGNORECASE)
 
 
-# Titles that share words with data engineering but are different work, too junior, or people management.
+# Titles that share words with data engineering but are different work.
 EXCLUDED = rx(
     r"\bdata[- ]?cent(er|re)s?\b|\bdata entry\b|\bmechanical\b|\bcivil\b|\belectrical\b|\bannotat|\btrainer\b"
-    r"|\bintern(ship)?\b|\bjunior\b|\bjr\b|\bassociate\b|\bgraduate\b|\bentry[- ]level\b|\btrainee\b|\bco-?op\b"
-    r"|\bapprentice|\bworking student\b|\bwerkstudent"
-    r"|\b(product|program|project|account|delivery|engineering|people|general) manager\b"
-    r"|\bmanager\b|\bdirector\b|\bvice president\b|\bvp\b|\bhead of\b|\bchief\b"
+    r"|\b(product|program(me)?|project|account|delivery|people|general|partner|marketing|community|success) manager\b"
     r"|\bsales\b|\bpre-?sales\b|\brecruiter\b|\bsolutions? engineer\b|\bsupport engineer\b|\bcustomer\b"
     r"|\btalent (pool|community)\b|\bspontaneous\b|\bfuture opportunit"
     r"|\badvocate\b|\bevangelist\b|\bspecialist solutions? architect\b|\bdata migration\b|\bmaster data\b|\btest data\b"
@@ -64,6 +61,20 @@ FAMILIES: list[tuple[str, re.Pattern[str]]] = [
     ("analytics_engineer", rx(r"\banalytics engineer(ing)?\b")),
 ]
 
+# In banks "Data Engineer, Vice President" is a grade, not a manager.
+MANAGER = rx(r"\bmanager\b|\bdirector\b|\bhead\b|\bchief\b|^(?!.*\bengineer\b).*\b(vice president|vp)\b")
+# What a manager must manage to count.
+MANAGED: list[tuple[str, re.Pattern[str]]] = [
+    ("data_platform", rx(r"\b(data|analytics) (platforms?|infrastructure|infra)\b")),
+    ("data_architect", rx(r"\bdata\b[\w\s&/,-]{0,20}\barchitect(ure|s)?\b")),
+    ("analytics_engineer", rx(r"\banalytics engineer(ing)?\b")),
+    ("data_engineer", rx(r"\bdata\b[\w\s&/,-]{0,15}\bengineer(ing|s)?\b")),
+]
+JUNIOR = rx(
+    r"\bintern(ship)?\b|\bjunior\b|\bjr\b|\bassociate\b|\bgraduate\b|\bentry[- ]level\b|\btrainee\b|\bco-?op\b"
+    r"|\bapprentice|\bworking student\b|\bwerkstudent"
+)
+
 LEVELS: list[tuple[str, re.Pattern[str]]] = [
     ("principal", rx(r"\bprincipal\b|\bdistinguished\b|\bfellow\b")),
     ("staff", rx(r"\bstaff\b")),
@@ -81,10 +92,15 @@ class RoleMatch:
 def match_role(title: str) -> RoleMatch | None:
     if EXCLUDED.search(title):
         return None
+    if MANAGER.search(title):
+        managed = next((name for name, pattern in MANAGED if pattern.search(title)), None)
+        return RoleMatch(managed, "manager") if managed else None
     role = next((name for name, pattern in FAMILIES if pattern.search(title)), None)
     if role is None:
         return None
     level = next((name for name, pattern in LEVELS if pattern.search(title)), None)
+    if level is None and JUNIOR.search(title):
+        level = "junior"
     if level is None:
         level = "architect" if role == "data_architect" else "unstated"
     return RoleMatch(role, level)

@@ -1,5 +1,6 @@
 """Career sites of individual companies, read from the public feeds of their hiring software."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,7 +9,6 @@ import yaml
 
 from app.collector.http import FeedError, get_json
 from app.collector.sources.base import (
-    REMOTE_WORD,
     RawPosting,
     from_iso,
     from_timestamp,
@@ -17,6 +17,14 @@ from app.collector.sources.base import (
 )
 from app.matching.places import countries_in_location
 from app.matching.text import html_to_text
+from app.matching.workplace import (
+    REMOTE,
+    REMOTE_WORD,
+    UNSTATED,
+    named_employment,
+    named_workplace,
+    workplace_from_place,
+)
 
 COMPANIES_FILE = Path(__file__).parents[2] / "companies.yaml"
 
@@ -48,6 +56,13 @@ class Greenhouse(CompanyFeed):
 
     def parse(self, job: dict) -> RawPosting:
         location = (job.get("location") or {}).get("name") or ""
+        extra = {(x.get("name") or "").lower(): str(x.get("value") or "") for x in job.get("metadata") or []}
+        # Employers name these optional fields themselves, so any likely name is tried.
+        place = next(
+            (v for k, v in extra.items() if re.search(r"workplace|remote|work (type|model|arrangement)", k)), ""
+        )
+        kind = next((v for k, v in extra.items() if re.search(r"employment|time type|job type|contract", k)), "")
+        workplace = workplace_from_place(f"{location} {job['title']}")
         offices = [o.get("name") or "" for o in job.get("offices") or []]
         locations = remote_segments(location)
         if not any(countries_in_location(x) for x in locations):
@@ -60,7 +75,8 @@ class Greenhouse(CompanyFeed):
             company=self.company,
             description=html_to_text(job.get("content") or ""),
             locations=locations,
-            remote=bool(REMOTE_WORD.search(f"{location} {job['title']}")),
+            workplace=workplace if workplace != UNSTATED else named_workplace(place),
+            employment=named_employment(kind),
             posted_at=from_iso(job.get("first_published") or job.get("updated_at")),
         )
 
@@ -77,10 +93,9 @@ class Lever(CompanyFeed):
     def parse(self, job: dict) -> RawPosting:
         categories = job.get("categories") or {}
         listed = categories.get("allLocations") or [categories.get("location") or ""]
-        workplace = (job.get("workplaceType") or "").lower()
-        remote = workplace == "remote" or (
-            workplace in ("", "unspecified") and any(REMOTE_WORD.search(x) for x in listed)
-        )
+        workplace = named_workplace(job.get("workplaceType"))
+        if workplace == UNSTATED:
+            workplace = workplace_from_place("; ".join([*listed, job["text"]]))
         parts = [job.get("descriptionPlain") or ""]
         for section in job.get("lists") or []:
             parts += [section.get("text") or "", html_to_text(section.get("content") or "")]
@@ -95,7 +110,8 @@ class Lever(CompanyFeed):
             company=self.company,
             description="\n".join(p for p in parts if p),
             locations=remote_segments("; ".join(x for x in listed if x)),
-            remote=remote,
+            workplace=workplace,
+            employment=named_employment(categories.get("commitment")),
             posted_at=from_timestamp(job.get("createdAt"), milliseconds=True),
             salary_min=to_int(salary.get("min")),
             salary_max=to_int(salary.get("max")),
@@ -124,10 +140,9 @@ class Ashby(CompanyFeed):
         vague = not any(countries_in_location(x) or "anywhere" in x.lower() for x in locations)
         if address and vague:
             locations.append(address)
-        workplace = (job.get("workplaceType") or "").lower()
-        remote = workplace == "remote" or (
-            workplace == "" and (bool(job.get("isRemote")) or any(REMOTE_WORD.search(x) for x in listed))
-        )
+        workplace = named_workplace(job.get("workplaceType"))
+        if workplace == UNSTATED:
+            workplace = REMOTE if job.get("isRemote") else workplace_from_place("; ".join([*listed, job["title"]]))
         pay = self.salary(job.get("compensation") or {})
         return RawPosting(
             external_id=job["id"],
@@ -137,7 +152,8 @@ class Ashby(CompanyFeed):
             company=self.company,
             description=html_to_text(job.get("descriptionHtml") or "") or job.get("descriptionPlain") or "",
             locations=locations,
-            remote=remote,
+            workplace=workplace,
+            employment=named_employment(job.get("employmentType")),
             posted_at=from_iso(job.get("publishedAt")),
             salary_min=to_int(pay.get("minValue")),
             salary_max=to_int(pay.get("maxValue")),

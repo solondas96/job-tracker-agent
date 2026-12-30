@@ -6,6 +6,7 @@ from typing import Protocol
 import httpx
 
 from app.matching.places import is_whole_place
+from app.matching.workplace import REMOTE_WORD
 
 
 @dataclass
@@ -18,7 +19,8 @@ class RawPosting:
     apply_url: str = ""
     locations: list[str] = field(default_factory=list)
     worldwide_claim: bool = False
-    remote: bool = True
+    workplace: str = "remote"  # what the site says, before the text is read
+    employment: str = "unstated"
     posted_at: datetime | None = None
     salary_min: int | None = None
     salary_max: int | None = None
@@ -65,9 +67,6 @@ def to_int(value) -> int | None:
     except (TypeError, ValueError, OverflowError):
         return None
     return number if 0 < number < 2_000_000_000 else None
-
-
-REMOTE_WORD = re.compile(r"\b(remote|home[- ]?based|work from home|wfh|anywhere|worldwide)\b", re.I)
 
 
 def remote_segments(location: str) -> list[str]:

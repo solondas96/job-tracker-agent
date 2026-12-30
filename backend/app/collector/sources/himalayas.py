@@ -8,6 +8,7 @@ import httpx
 from app.collector.http import FeedError, get_json, request
 from app.collector.sources.base import RawPosting, from_timestamp, to_int
 from app.matching.text import html_to_text
+from app.matching.workplace import named_employment
 
 BASE = "https://himalayas.app"
 QUERIES = [
@@ -65,6 +66,7 @@ class Himalayas:
             description=html_to_text(job.get("description") or job.get("excerpt") or ""),
             locations=locations,
             worldwide_claim=not locations,
+            employment=named_employment(job.get("employmentType")),
             posted_at=from_timestamp(job.get("pubDate")),
             salary_min=to_int(job.get("minSalary")),
             salary_max=to_int(job.get("maxSalary")),

@@ -22,7 +22,6 @@ from app.collector.sources.companies import load_companies
 from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
 from app.collector.store import save_posting
-from app.matching.eligibility import requires_office
 from app.matching.places import country_name
 from app.matching.roles import match_role
 from app.site_data import Country, Job, Run, SiteData
@@ -41,7 +40,7 @@ def default_feeds() -> list[Feed]:
 
 
 def is_wanted(posting: RawPosting) -> bool:
-    return posting.remote and match_role(posting.title) is not None and not requires_office(posting.description)
+    return match_role(posting.title) is not None
 
 
 def looks_wrong(history: list[tuple[str, int]], fetched: int) -> str:
@@ -72,7 +71,7 @@ def process_feed(
     if missing and not warning:
         closed = set(missing)
         if not feed.complete:
-            # Still listed but no longer wanted, for example because it became an office job.
+            # Still listed but no longer wanted, because its title changed.
             closed &= {p.external_id for p in postings}
             try:
                 closed |= feed.find_closed(client, [x for x in missing if x not in closed])

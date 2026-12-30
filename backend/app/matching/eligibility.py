@@ -1,4 +1,4 @@
-"""Decide where a remote job can be done from.
+"""Decide where someone can live to do a job.
 
 Sites often tag a job "worldwide" when the employer's own text says otherwise. So the text of the
 posting is read as well, and it can narrow what the site claims. It widens an explicit list only when
@@ -82,13 +82,6 @@ TIMEZONE = re.compile(
     r"|European|US|U\.S\.|EMEA|APAC|Americas)\b"
     r"|\b(EST|ET|PST|PT|CET|GMT|UTC|IST)\b[^.;\n]{0,30}\b(overlap\w*|time ?zones?|hours)\b"
 )
-OFFICE_DAYS = re.compile(
-    r"\b(\d|one|two|three|four|five)\+?\s*(-\s*\d\s*)?(days?|x)\b[^.;\n]{0,35}\b(in|at|from|on)[- ]?(the |our |your )?"
-    r"[\w ]{0,15}?(office|site|on-?site)\b"
-    r"|\b(this|the) (role|position|job) is (a )?(hybrid|on-?site|in-office)\b|\bhybrid (role|position|setup|work schedule|working model)\b"
-    r"|\bnot (a )?remote\b|\bremote (work )?is not\b",
-    re.I,
-)
 # "We have customers in..." and pay-range notes mention places without limiting candidates.
 IRRELEVANT = re.compile(
     r"\b(salary|pay range|compensation range|base pay|equal opportunity|customers in|clients in|offices in"
@@ -106,8 +99,17 @@ class Eligibility:
     timezone_note: str = ""
 
 
-def requires_office(description: str) -> bool:
-    return bool(OFFICE_DAYS.search(description))
+def decide_office(workplace: str, locations: list[str], timezone_note: str = "") -> Eligibility:
+    """For a job tied to a place: people can apply where the office is."""
+    listed = set().union(*(countries_in_location(x) for x in locations)) if locations else set()
+    where = shorten("; ".join(dict.fromkeys(x for x in locations if x)), 200) or "a place it does not name"
+    evidence = {
+        "hybrid": f"Partly in the office. Location: {where}",
+        "onsite": f"At the workplace. Location: {where}",
+    }.get(workplace, f"Location: {where}. The posting does not say whether remote work is possible.")
+    return Eligibility(
+        "restricted" if listed else "unclear", frozenset(listed), evidence=evidence, timezone_note=timezone_note
+    )
 
 
 def decide(

@@ -15,7 +15,7 @@ from app.collector.run import SEARCH_COUNTRIES, is_wanted
 from app.collector.sources.companies import load_companies
 from app.collector.sources.himalayas import Himalayas
 from app.collector.sources.jobicy import Jobicy
-from app.matching.eligibility import OFFICE_DAYS, decide
+from app.collector.store import classify, kind_of_job
 from app.matching.roles import match_role
 from app.matching.text import sentences, shorten
 
@@ -42,21 +42,22 @@ def main() -> int:
             labels: Counter[str] = Counter()
             for p in postings:
                 if not is_wanted(p):
-                    if arguments.jobs and feed.from_employer and p.remote and "data" in p.title.lower():
-                        office = match_role(p.title) and OFFICE_DAYS.search(p.description)
-                        print(f"  SKIP | {p.title} | {'office: ' + office[0] if office else 'title'}")
+                    if (
+                        arguments.jobs
+                        and feed.from_employer
+                        and re.search(r"\bdata\b.*\b(engineer|architect)", p.title, re.I)
+                    ):
+                        print(f"  SKIP | {p.title}")
                     continue
-                found = decide(
-                    site=feed.site,
-                    title=p.title,
-                    locations=p.locations,
-                    description=p.description,
-                    worldwide_claim=p.worldwide_claim,
-                )
+                workplace, found = classify(feed, p)
+                level = match_role(p.title).level
                 label = "open" if "IN" in found.allowed else found.scope
-                labels[label] += 1
+                labels[f"{workplace} {label}"] += 1
                 if arguments.jobs and feed.from_employer:
-                    print(f"  {label} | {p.title} | {'; '.join(p.locations)} | {found.evidence}")
+                    kind = kind_of_job(p, workplace)["employment"]
+                    print(
+                        f"  {workplace}, {kind}, {level}, {label} | {p.title} | {'; '.join(p.locations)} | {found.evidence}"
+                    )
                     for text in [s for s in sentences(p.description) if LOCATION_HINT.search(s)][:5]:
                         print(f"      > {shorten(text, 200)}")
             print(f"OK {feed.name}: {len(postings)} jobs, {sum(labels.values())} matched {dict(labels)}")

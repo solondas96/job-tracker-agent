@@ -49,6 +49,17 @@ def main() -> None:
             salary_period="annual",
         ),
         job("n2", "Lead Data Engineer", "Northwind", ["Remote - United States"], days=2),
+        job(
+            "n3",
+            "Senior Data Platform Engineer",
+            "Northwind",
+            ["Pune, India"],
+            days=2,
+            workplace="hybrid",
+            employment="full_time",
+        ),
+        job("n4", "Lead Data Architect", "Northwind", ["Dubai"], days=3, workplace="onsite", employment="contract"),
+        job("n5", "Junior Data Engineer", "Northwind", ["Bengaluru, India"], days=1, workplace="unstated"),
     ]
     himalayas = [
         job("h1", "Sr. Data Engineer (Remote)", "Northwind", ["India"]),

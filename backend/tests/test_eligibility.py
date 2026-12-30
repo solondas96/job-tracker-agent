@@ -1,7 +1,8 @@
 import pytest
 
-from app.matching.eligibility import decide, requires_office
+from app.matching.eligibility import decide
 from app.matching.places import find_countries
+from app.matching.workplace import decide_workplace
 
 
 def run(description="", locations=(), worldwide=False, title="Senior Data Engineer"):
@@ -130,7 +131,7 @@ def test_pronoun_us_is_not_a_country():
     ],
 )
 def test_office_requirement(text, expected):
-    assert requires_office(text) is expected
+    assert needs_office(text) is expected
 
 
 def test_travel_perk_is_not_worldwide_hiring():
@@ -143,3 +144,7 @@ def test_role_open_globally_outweighs_a_list_of_hubs():
     assert run("This role is remote and can be executed globally.", hubs).scope == "worldwide"
     assert run("This role can be done from anywhere in the US.", ["United States"]).scope == "restricted"
     assert run("Our products are used globally.", hubs).scope == "restricted"
+
+
+def needs_office(text):
+    return decide_workplace("remote", text) != "remote"
