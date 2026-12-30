@@ -23,7 +23,8 @@ NOT_ABOUT = rx(
 # True of any company, or about one team in it.
 EMPTY = rx(
     r"\bdata(?: \w+)? teams?\b|\bplatform team\b|\bteam at\b|\bdata is\b|\b(?:metrics?|data)[- ]driven company\b|\bbelieves? (?:that|in)\b|^welcome to\b|\bpeople matter\b|\bhere to\b"
-    r"|\binside \w+|\bambition\b|\bserve and connect\b|\bcommitted to creating\b|\bworkflow:|\bengineering team\b|\bsafe and reliable\b|\bour culture\b"
+    r"|\binside \w+|\bambition\b|\bserve and connect\b|\bcommitted to creating\b|\bworkflow:|\bengineering team\b|\bsafe and reliable\b|\bour (?:[\w-]+,? (?:and )?){0,4}(?:culture|teams?|engineers|people|ideas|values|principles)\b"
+    r"|\b(?:these|this|all of it|built different|we love|team-oriented|starting today)\b"
 )
 SAYS = (
     r"(?:is|are|was|provides?|builds?|helps?|makes?|offers?|develops?|operates?|enables?|powers?|creates?|delivers?|serves?|connects?|runs?|designs?|brings?|gives?|combines?|specializ\w+|specialis\w+"
