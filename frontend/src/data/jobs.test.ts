@@ -4,7 +4,7 @@ import { findJobs, isStale, type Job, labelFor, newJobs, NO_FILTERS, type SiteDa
 
 const make = (id: string, fields: Partial<Job> = {}): Job => ({
   id, title: 'Senior Data Engineer', company: 'Acme', location_text: 'India', apply_url: 'https://x/1', role: 'data_engineer',
-  level: 'senior', scope: 'restricted', allowed_countries: ['IN'], excluded_countries: [], evidence: '', timezone_note: '',
+  level: 'senior', workplace: 'remote', employment: 'full_time', scope: 'restricted', allowed_countries: ['IN'], excluded_countries: [], evidence: '', timezone_note: '',
   skills: [], salary_min: null, salary_max: null, salary_currency: null, salary_period: null, salary_text: '',
   salary_usd_year: null, score: 60, posted_at: '2026-12-29T00:00:00Z', first_seen_at: '2026-12-30T01:40:00Z',
   postings: [{ source: 'lever', feed: 'lever:acme', external_id: id, url: 'https://x/1' }], ...fields,
@@ -40,6 +40,24 @@ test('filters', () => {
   expect(ids({ sources: ['himalayas'] })).toEqual([])
   expect(ids({ hasSalary: true })).toEqual(['india'])
   expect(ids({ minSalaryUsd: 70_000 })).toEqual([])
+})
+
+test('workplace, job type and level', () => {
+  const kinds = [
+    make('remote'), make('hybrid', { workplace: 'hybrid' }), make('dubai', { workplace: 'onsite', allowed_countries: ['AE'] }),
+    make('contract', { employment: 'contract', workplace: 'unstated' }), make('junior', { level: 'junior' }), make('plain', { level: 'unstated' }),
+  ]
+  const all = { workplace: 'all', employment: 'all', level: 'all' } as const
+  const find = (view = {}, filters = {}) => findJobs(kinds, india, { ...NO_FILTERS, ...filters }, { ...all, ...view }).map((j) => j.id).sort()
+  expect(find()).toEqual(['contract', 'hybrid', 'junior', 'plain', 'remote'])
+  expect(find({ level: 'senior' })).toEqual(['contract', 'hybrid', 'remote'])
+  expect(find({ level: 'senior' }, { levels: ['junior'] })).toEqual(['junior'])
+  expect(find({ workplace: 'hybrid' })).toEqual(['hybrid'])
+  expect(find({ workplace: 'unstated', employment: 'contract' })).toEqual(['contract'])
+  expect(find({}, { labels: ['relocate'] })).toEqual(['dubai'])
+  expect(labelFor(kinds[2], 'AE')).toBe('open')
+  // Saved by the first version, which had no workplace.
+  expect(labelFor({ ...make('old', { allowed_countries: ['US'] }), workplace: undefined } as unknown as Job, 'IN')).toBe('not_open')
 })
 
 test('new today means first seen on the day of the latest check', () => {

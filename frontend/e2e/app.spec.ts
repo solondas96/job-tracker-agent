@@ -47,13 +47,39 @@ test('search and filters survive a reload', async ({ page }) => {
   await expect(page.getByLabel('Search')).toHaveValue('')
   await expect(page.locator('li.job').first()).toBeVisible()
   await page.locator('li.job').last().scrollIntoViewIfNeeded()
-  await expect(page.locator('li.job')).toHaveCount(33)
+  await expect(page.locator('li.job')).toHaveCount(34)
 
   await page.getByRole('button', { name: 'Filters' }).click()
   await page.getByRole('checkbox', { name: 'Not open to India' }).click()
   await page.getByRole('button', { name: 'Show 1 job' }).click()
   await expect(row(page, 'Lead Data Engineer', 'Northwind')).toContainText('Not open to India')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('workplace, job type and level are one tap, and remembered', async ({ page }) => {
+  const place = (name: string) => page.getByRole('group', { name: 'Workplace' }).getByRole('button', { name, exact: true })
+  await place('Hybrid').click()
+  await expect(page.locator('li.job')).toHaveCount(1)
+  await expect(row(page, 'Senior Data Platform Engineer', 'Northwind')).toContainText('Full-time')
+  await page.reload()
+  await expect(place('Hybrid')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Level').selectOption('all')
+  await page.getByRole('button', { name: 'Show them' }).click()
+  await expect(row(page, 'Junior Data Engineer', 'Northwind')).toContainText('Workplace not stated')
+  await place('On-site').click()
+  await expect(page.getByText('Nothing new of this kind today')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Browse' }).click()
+  await page.getByRole('button', { name: 'Filters' }).click()
+  await page.getByRole('checkbox', { name: 'Needs relocation' }).click()
+  await page.getByRole('button', { name: 'Show 1 job' }).click()
+  const dubai = row(page, 'Lead Data Architect', 'Northwind')
+  await expect(dubai).toContainText('Open to United Arab Emirates')
+  await expect(dubai).toContainText('Contract')
+  await page.getByLabel('Job type').selectOption({ label: 'Part-time' })
+  await page.getByRole('button', { name: 'Show all jobs' }).click()
+  await expect(place('All')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('li.job').first()).toBeVisible()
 })
 
 test('a filter set right after a search is kept, and Back brings the search back', async ({ page }) => {
@@ -155,6 +181,8 @@ test('touch: pulling a row saves it, and pulling the sheet down closes it', asyn
 test('notes saved by the first version are still there', async ({ page }) => {
   const [job] = (await (await page.request.get('data/jobs.json')).json()).jobs
   // Exactly what version 1 wrote.
+  delete job.workplace
+  delete job.employment
   await page.evaluate((job) => {
     localStorage.setItem('job-tracker-notes', JSON.stringify({
       [job.id]: { status: 'applied', notes: 'From version 1', applied_on: '2026-12-30', follow_up_on: null, job, updated_at: '2026-12-30T02:30:00.000Z' },

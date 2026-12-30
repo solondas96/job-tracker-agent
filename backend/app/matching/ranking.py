@@ -5,7 +5,17 @@ ROLE_POINTS = {
     "ai_data": 30,
     "analytics_engineer": 12,
 }
-LEVEL_POINTS = {"senior": 30, "lead": 30, "staff": 28, "principal": 28, "architect": 28, "unstated": 8}
+LEVEL_POINTS = {
+    "senior": 30,
+    "lead": 30,
+    "staff": 28,
+    "principal": 28,
+    "architect": 28,
+    "manager": 10,
+    "unstated": 8,
+    "junior": 0,
+}
+WORKPLACE_POINTS = {"remote": 8, "hybrid": 2, "onsite": 0, "unstated": 0}
 
 # Rough rates, used only so salaries in different currencies can be filtered together.
 USD_RATES = {
@@ -54,5 +64,6 @@ def salary_usd_year(low: int | None, high: int | None, currency: str | None, per
     return value if 3_000 <= value <= 2_000_000 else None
 
 
-def score(*, role: str, level: str, has_salary: bool, from_employer: bool) -> int:
-    return ROLE_POINTS[role] + LEVEL_POINTS[level] + (5 if has_salary else 0) + (5 if from_employer else 0)
+def score(*, role: str, level: str, workplace: str, has_salary: bool, from_employer: bool) -> int:
+    points = ROLE_POINTS[role] + LEVEL_POINTS[level] + WORKPLACE_POINTS[workplace]
+    return points + (5 if has_salary else 0) + (5 if from_employer else 0)

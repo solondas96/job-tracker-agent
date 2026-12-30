@@ -5,6 +5,7 @@ import httpx
 from app.collector.http import FeedError, get_json
 from app.collector.sources.base import RawPosting, from_iso, to_int
 from app.matching.text import html_to_text
+from app.matching.workplace import named_employment
 
 URL = "https://jobicy.com/api/jobs"
 MAX_PAGES = 60
@@ -31,6 +32,7 @@ class Jobicy:
 
     def parse(self, job: dict) -> RawPosting:
         geo = job.get("jobGeo") or ""
+        kind = job.get("jobType") or ""
         return RawPosting(
             external_id=str(job["id"]),
             url=job["url"],
@@ -39,6 +41,7 @@ class Jobicy:
             company=html_to_text(job["companyName"]),
             description=html_to_text(job.get("jobDescription") or job.get("jobExcerpt") or ""),
             locations=[", ".join(geo) if isinstance(geo, list) else geo],
+            employment=named_employment(" ".join(kind) if isinstance(kind, list) else kind),
             posted_at=from_iso(job.get("pubDate")),
             salary_min=to_int(job.get("salaryMin")),
             salary_max=to_int(job.get("salaryMax")),

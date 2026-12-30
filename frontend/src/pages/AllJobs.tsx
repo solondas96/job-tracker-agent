@@ -6,9 +6,10 @@ import { JobResults } from '../components/JobResults'
 import { Screen } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
+import { ViewBar } from '../components/ViewBar'
 import { useCountryNames } from '../data/hooks'
-import { findJobs, type Label, NO_FILTERS, type SiteData } from '../data/jobs'
-import { preferences } from '../data/storage'
+import { EVERYTHING, type Filters, findJobs, type Label, NO_FILTERS, type SiteData, type View } from '../data/jobs'
+import { preferences, view as stored } from '../data/storage'
 import { labelText, LEVELS, ROLES } from '../format'
 
 const SITES = [
@@ -22,6 +23,7 @@ const ROLE_ORDER = Object.keys(ROLES) as (keyof typeof ROLES)[]
 /** Filters live in the address, so Back, reload and bookmarks all keep them. */
 export function AllJobs({ data }: { data: SiteData }) {
   const where = preferences.use()
+  const view = stored.use()
   const [params, setParams] = useSearchParams()
   const { home, future } = useCountryNames()
   const [search, setSearch] = useState(params.get('q') ?? '')
@@ -75,7 +77,7 @@ export function AllJobs({ data }: { data: SiteData }) {
     ))
   }
 
-  const jobs = findJobs(data.jobs, where, {
+  const filters: Filters = {
     labels: params.getAll('label') as Label[],
     roles: params.getAll('role'),
     levels: params.getAll('level'),
@@ -85,14 +87,18 @@ export function AllJobs({ data }: { data: SiteData }) {
     minSalaryUsd: Number(params.get('min_salary')) || 0,
     futureToo: params.has('future'),
     sort: params.get('sort') === 'newest' ? 'newest' : 'best',
-  })
+  }
+  const find = (change: Partial<View> = {}) => findJobs(data.jobs, where, filters, { ...view, ...change })
+  const jobs = find()
   const count = jobs.length === 1 ? '1 job' : `${jobs.length.toLocaleString()} jobs`
   const roles = params.getAll('role')
-  const everything = findJobs(data.jobs, where, NO_FILTERS)
+  const everything = findJobs(data.jobs, where, NO_FILTERS, view)
   const inSheet = IN_SHEET.reduce((n, k) => n + params.getAll(k).length, 0) + (params.has('source') ? 1 : 0)
   const filtered = inSheet > 0 || roles.length > 0 || applied !== ''
   const chosenSite = SITES.find((s) => s.values.includes(params.get('source') ?? ''))?.name ?? ''
   const clear = () => { setSearch(''); setParams({}) }
+  const showAll = () => { clear(); stored.write(EVERYTHING) }
+  const narrowed = filtered || view.workplace !== 'all' || view.employment !== 'all' || view.level !== 'all'
 
   return (
     <Screen title="Browse">
@@ -106,6 +112,8 @@ export function AllJobs({ data }: { data: SiteData }) {
           <Icon name="filter" size={20} /><span>Filters</span>{inSheet ? <span className="count">{inSheet}</span> : null}
         </button>
       </div>
+
+      <ViewBar silent={(change) => find(change).length} />
 
       <div className="categories" role="group" aria-label="Role">
         {ROLE_ORDER.map((role) => {
@@ -127,8 +135,8 @@ export function AllJobs({ data }: { data: SiteData }) {
           onChange={(value) => setOne('sort', value === 'best' ? '' : value)}
           options={[{ value: 'best', name: 'Best match' }, { value: 'newest', name: 'Newest' }]} />
       </div>
-      <JobResults key={params.toString()} jobs={jobs}
-        empty={<><h3>No jobs match</h3>{filtered ? <><p>Try removing a filter.</p><button type="button" className="pill" onClick={clear}>Show all jobs</button></> : null}</>} />
+      <JobResults key={params.toString() + JSON.stringify(view)} jobs={jobs}
+        empty={<><h3>No jobs match</h3>{narrowed ? <><p>Try removing a filter.</p><button type="button" className="pill" onClick={showAll}>Show all jobs</button></> : null}</>} />
 
       {filtering ? (
         <Sheet label="Filters" onClose={() => setFiltering(false)}>
@@ -140,7 +148,7 @@ export function AllJobs({ data }: { data: SiteData }) {
                 <button type="button" className="text strong" onClick={close}>Done</button>
               </div>
               <Group title="Who can apply">
-                {checkboxes('label', (['open', 'worldwide', 'unclear', 'not_open'] as const).map((l) => [l, labelText(l, home)]))}
+                {checkboxes('label', (['open', 'worldwide', 'unclear', 'relocate', 'not_open'] as const).map((l) => [l, labelText(l, home)]))}
                 {where.future ? <Check name={`Also ${future}`} checked={params.has('future')} onChange={(on) => setOne('future', on ? 'true' : '')} /> : null}
               </Group>
               <Group title="Level">{checkboxes('level', Object.entries(LEVELS))}</Group>

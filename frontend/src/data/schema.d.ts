@@ -69,7 +69,19 @@ export interface components {
              * Level
              * @enum {string}
              */
-            level: "senior" | "lead" | "staff" | "principal" | "architect" | "unstated";
+            level: "junior" | "senior" | "lead" | "staff" | "principal" | "architect" | "manager" | "unstated";
+            /**
+             * Workplace
+             * @default remote
+             * @enum {string}
+             */
+            workplace: "remote" | "hybrid" | "onsite" | "unstated";
+            /**
+             * Employment
+             * @default unstated
+             * @enum {string}
+             */
+            employment: "full_time" | "part_time" | "contract" | "internship" | "unstated";
             /**
              * Scope
              * @enum {string}

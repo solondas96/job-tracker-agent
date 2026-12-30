@@ -148,14 +148,39 @@
           },
           "level": {
             "enum": [
+              "junior",
               "senior",
               "lead",
               "staff",
               "principal",
               "architect",
+              "manager",
               "unstated"
             ],
             "title": "Level",
+            "type": "string"
+          },
+          "workplace": {
+            "default": "remote",
+            "enum": [
+              "remote",
+              "hybrid",
+              "onsite",
+              "unstated"
+            ],
+            "title": "Workplace",
+            "type": "string"
+          },
+          "employment": {
+            "default": "unstated",
+            "enum": [
+              "full_time",
+              "part_time",
+              "contract",
+              "internship",
+              "unstated"
+            ],
+            "title": "Employment",
             "type": "string"
           },
           "scope": {

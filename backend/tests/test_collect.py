@@ -90,13 +90,47 @@ def test_unwanted_jobs_are_not_saved():
         "jobicy",
         [
             raw("1", title="Data Analyst"),
-            raw("2", remote=False),
-            raw("3", description="You will work 3 days a week in the office."),
-            raw("4"),
+            raw("2"),
         ],
     )
     data = run(None, feed)
-    assert len(data.jobs) == 1 and (data.feeds[0].fetched, data.feeds[0].matched) == (4, 1)
+    assert len(data.jobs) == 1 and (data.feeds[0].fetched, data.feeds[0].matched) == (2, 1)
+
+
+def test_office_jobs_are_kept_and_labelled():
+    feed = FakeFeed(
+        "lever:acme",
+        [
+            raw("1", title="Data Engineer", workplace="onsite", locations=["Dubai"]),
+            raw("2", description="This is a full-time role. You work 3 days a week in the office.", locations=["Pune"]),
+            raw("3", title="Junior Data Engineer", workplace="unstated", locations=["Berlin"]),
+            raw("4", title="Data Architect", workplace="hybrid", locations=["HQ"]),
+        ],
+        employer=True,
+    )
+    jobs = {j.postings[0].external_id: j for j in run(None, feed).jobs}
+    assert [(jobs[i].workplace, jobs[i].scope, jobs[i].allowed_countries) for i in "1234"] == [
+        ("onsite", "restricted", ["AE"]),
+        ("hybrid", "restricted", ["IN"]),
+        ("unstated", "restricted", ["DE"]),
+        ("hybrid", "unclear", []),
+    ]
+    assert (jobs["2"].employment, jobs["3"].employment, jobs["3"].level) == ("full_time", "unstated", "junior")
+
+
+def test_a_board_fills_in_what_the_employer_left_out():
+    employer = FakeFeed("greenhouse:acme", [raw("g", workplace="unstated")], employer=True)
+    board = FakeFeed("himalayas", [raw("h", employment="full_time")])
+    data = run(run(None, employer, board), employer, board)
+    [job] = data.jobs
+    assert (job.workplace, job.employment) == ("remote", "full_time")
+
+
+def test_a_list_saved_before_the_labels_existed_still_loads():
+    data = run(None, FakeFeed("jobicy", [raw()])).model_dump(mode="json")
+    for name in ("workplace", "employment"):
+        del data["jobs"][0][name]
+    assert SiteData.model_validate(data).jobs[0].workplace == "remote"
 
 
 def test_closed_job_leaves_the_list():
@@ -116,8 +150,8 @@ def test_job_stays_while_one_site_lists_it():
 def test_partial_feed_closes_only_confirmed_or_unwanted_jobs():
     old = [raw("1"), raw("2", title="Data Architect"), raw("3", title="Staff Data Engineer")]
     data = run(None, FakeFeed("himalayas", old, complete=False))
-    now_in_office = raw("3", title="Staff Data Engineer", description="This role is hybrid.")
-    feed = FakeFeed("himalayas", [raw("4", title="Lead Data Engineer"), now_in_office], complete=False, closed=["2"])
+    now_other_work = raw("3", title="Staff Data Analyst")
+    feed = FakeFeed("himalayas", [raw("4", title="Lead Data Engineer"), now_other_work], complete=False, closed=["2"])
     data = run(data, feed)
     assert set(feed.asked) == {"1", "2"}
     assert titles(data) == {"Senior Data Engineer", "Lead Data Engineer"}

@@ -1,6 +1,7 @@
 # Job tracker
 
-Finds new remote senior data engineering jobs every day, says who can apply from where, and tracks your applications.
+Finds new data engineering jobs every day, shows which are remote, hybrid or on-site and who can apply from where, and
+tracks your applications.
 It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracker-agent/>
 
 ## Using it
@@ -14,6 +15,28 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
 | **Tracker** | Your applications, from Saved to Offer or Rejected, with notes and follow-up dates. |
 | **Sources** | Which job boards and company sites worked in the last check, and why any failed. |
 | **Settings** | The country you work from, the one you plan to move to, light or dark, and your backup. |
+
+### Choosing what you see
+
+The row of buttons on Today and Browse narrows every list, and your choice is remembered.
+
+- **All, Remote, Hybrid, On-site** says where the work is done.
+- **Job type** is full-time, part-time, contract or internship.
+- **Senior and up** hides junior jobs, managers and titles that state no level. **Every level** shows them.
+
+Many employers do not state the workplace or the job type. The app reads the posting for clues and otherwise says "not
+stated" instead of guessing. When you pick, for example, Hybrid, it tells you how many more jobs do not say.
+
+| Label | Meaning |
+| --- | --- |
+| Open to India | You can do the job from the country in your settings, remotely or at a workplace there. |
+| Worldwide | Remote, with no country limit. |
+| Country unclear | The posting does not name a country. |
+| Needs relocation | The job is tied to a place in another country. |
+| Not open to India | Remote, but limited to other countries. |
+
+Today and Browse start with the first two. The others are under Filters. Jobs open to the country you plan to move to are
+marked as well.
 
 Open a job to see who can apply and why the app thinks so, then follow it in the tracker. Changes save as you type.
 
@@ -40,8 +63,8 @@ installed app keeps its own notes, so download a backup in the browser first and
 ## How it works
 
 - **Back end** (`backend/`, Python). Every day at 7:10 AM India time, a GitHub Actions job reads Himalayas, Jobicy and
-  about 160 company career sites. It keeps the wanted roles, works out which countries can apply, merges the same job seen
-  on several sites, and writes one file, `data/jobs.json`. It starts from the file published the day before.
+  about 160 company career sites. It keeps data engineering jobs of every level, works out the workplace, the job type and which countries can apply,
+  merges the same job seen on several sites, and writes one file, `data/jobs.json`. It starts from the file published the day before.
 - **Front end** (`frontend/`, React). The screens read that file. They are published to GitHub Pages together.
 - The two share only the file format in `backend/app/site_data.py`. The front end's types are made from it.
 
@@ -59,7 +82,8 @@ If a daily check fails, the site keeps the last good list, GitHub sends an email
 
 | To change | Edit |
 | --- | --- |
-| Job titles | `backend/app/matching/roles.py` |
+| Job titles and levels | `backend/app/matching/roles.py` |
+| How remote, hybrid, on-site and the job type are recognised | `backend/app/matching/workplace.py` |
 | Company career sites | `backend/app/companies.yaml` (the name in the address of their Greenhouse, Lever or Ashby page) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |

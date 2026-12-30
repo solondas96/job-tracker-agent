@@ -102,6 +102,7 @@ def test_greenhouse(web):
             "content": "&lt;p&gt;Hi&lt;/p&gt;",
             "location": {"name": location},
             "offices": [{"name": o} for o in offices],
+            "metadata": [{"name": "Employment Type", "value": "Contractor" if id == 1 else None}],
             "first_published": "2026-12-01T00:00:00-05:00",
         }
 
@@ -109,7 +110,8 @@ def test_greenhouse(web):
         200, json={"jobs": [job(1, "London; Remote"), job(2, "Berlin"), job(3, "Remote", ["Remote - India"])]}
     )
     jobs = Greenhouse("acme", "Acme").fetch(make_client())
-    assert [j.remote for j in jobs] == [True, False, True]
+    assert [j.workplace for j in jobs] == ["remote", "unstated", "remote"]
+    assert [j.employment for j in jobs] == ["contract", "unstated", "unstated"]
     assert jobs[0].locations == ["Remote"]
     assert jobs[2].locations == ["Remote", "Remote - India"]
     assert jobs[0].description == "Hi"
@@ -124,7 +126,7 @@ def test_lever(web):
                 "text": "Data Engineer",
                 "hostedUrl": "https://x/a",
                 "applyUrl": "https://x/a/apply",
-                "categories": {"location": "India", "allLocations": ["India", "Remote"]},
+                "categories": {"location": "India", "allLocations": ["India", "Remote"], "commitment": "Regular"},
                 "workplaceType": "remote",
                 "createdAt": 1785983902000,
                 "descriptionPlain": "Hi",
@@ -143,13 +145,15 @@ def test_lever(web):
         ],
     )
     jobs = Lever("acme", "Acme").fetch(make_client())
-    assert [j.remote for j in jobs] == [True, False]
+    assert [j.workplace for j in jobs] == ["remote", "hybrid"]
+    assert [j.employment for j in jobs] == ["full_time", "unstated"]
     assert jobs[0].description == "Hi\nNeed\nSQL" and jobs[0].salary_period == "year"
 
 
 def test_ashby(web):
     base = {
         "title": "Data Engineer",
+        "employmentType": "FullTime",
         "jobUrl": "https://x/1",
         "applyUrl": "https://x/1/apply",
         "isListed": True,
@@ -200,7 +204,8 @@ def test_ashby(web):
         },
     )
     jobs = Ashby("acme", "Acme").fetch(make_client())
-    assert [j.remote for j in jobs] == [True, False, True]
+    assert [j.workplace for j in jobs] == ["remote", "hybrid", "remote"]
+    assert jobs[0].employment == "full_time"
     assert (jobs[0].salary_min, jobs[0].salary_period) == (100000, "year")
     assert jobs[2].locations == ["Remote", "India"]
 

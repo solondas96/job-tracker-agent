@@ -15,7 +15,9 @@ from pydantic.json_schema import models_json_schema
 
 Source = Literal["himalayas", "jobicy", "greenhouse", "lever", "ashby"]
 Role = Literal["data_engineer", "data_architect", "data_platform", "ai_data", "analytics_engineer"]
-Level = Literal["senior", "lead", "staff", "principal", "architect", "unstated"]
+Level = Literal["junior", "senior", "lead", "staff", "principal", "architect", "manager", "unstated"]
+Workplace = Literal["remote", "hybrid", "onsite", "unstated"]
+Employment = Literal["full_time", "part_time", "contract", "internship", "unstated"]
 Scope = Literal["worldwide", "restricted", "unclear"]
 FeedStatus = Literal["ok", "suspicious", "failed"]
 
@@ -39,6 +41,9 @@ class Job(BaseModel):
     apply_url: str
     role: Role
     level: Level
+    # The defaults are for files written before these existed, when only remote jobs were kept.
+    workplace: Workplace = "remote"
+    employment: Employment = "unstated"
     scope: Scope
     allowed_countries: list[str]
     excluded_countries: list[str]
