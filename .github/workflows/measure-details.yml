@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { what: [postings, open_data] }
+      matrix: { what: [open_data] }
     steps:
       - uses: actions/checkout@v6
         with: { path: plan }

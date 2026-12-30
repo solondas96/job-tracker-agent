@@ -2,12 +2,14 @@
 
 import csv
 import io
+import random
+import re
 import statistics
-import zipfile
+import time
+from collections import Counter
 
 import httpx
 
-from app.collector.sources.companies import load_companies
 
 client = httpx.Client(timeout=90, follow_redirects=True, headers={"User-Agent": "open-data-check/1.0"})
 
@@ -33,60 +35,56 @@ def prices():
 
 
 def wikidata():
-    names = [f.company for f in load_companies()]
+    jobs = client.get("https://solondas96.github.io/job-tracker-agent/data/jobs.json").json()["jobs"]
+    names = sorted({j["company"] for j in jobs})
+    print("jobs live", len(jobs), "companies", len(names))
+    random.seed(3)
+    names = random.sample(names, min(90, len(names)))
     api = "https://www.wikidata.org/w/api.php"
-    found = with_size = with_field = with_start = with_place = with_site = 0
-    misses, picks = [], []
+    counts, misses, picks = Counter(), [], []
+
+    def ask(**params):
+        for wait in (0, 5, 15):
+            time.sleep(wait)
+            r = client.get(api, params={**params, "format": "json", "maxlag": 5})
+            if r.status_code == 200 and "error" not in r.json():
+                return r.json()
+        raise RuntimeError(f"{r.status_code} {r.text[:200]}")
+
     for name in names:
-        hits = client.get(api, params={"action": "wbsearchentities", "search": name, "language": "en", "type": "item", "limit": 7, "format": "json"}).json().get("search", [])
+        time.sleep(0.1)
+        hits = ask(action="wbsearchentities", search=name, language="en", type="item", limit=5).get("search", [])
         chosen = None
         if hits:
-            entities = client.get(api, params={"action": "wbgetentities", "ids": "|".join(h["id"] for h in hits), "props": "claims|labels|descriptions", "languages": "en", "format": "json"}).json().get("entities", {})
+            entities = ask(action="wbgetentities", ids="|".join(h["id"] for h in hits), props="claims|labels|descriptions", languages="en").get("entities", {})
             for h in hits:
                 e = entities.get(h["id"], {})
-                c = e.get("claims", {})
                 label = e.get("labels", {}).get("en", {}).get("value", "")
-                if label.lower().split(",")[0].replace(" inc", "").strip(". ") == name.lower() and any(p in c for p in ("P452", "P1128", "P169", "P112", "P2139", "P1454")):
+                if re.sub(r"\W|inc$|ltd$", "", label.lower()) == re.sub(r"\W|inc$|ltd$", "", name.lower()) and {"P452", "P1128", "P169", "P112", "P2139", "P1454"} & set(e.get("claims", {})):
                     chosen = e
                     break
         if not chosen:
             misses.append(name)
             continue
-        c = chosen["claims"]
-        found += 1
-        with_size += "P1128" in c
-        with_field += "P452" in c
-        with_start += "P571" in c
-        with_place += "P159" in c
-        with_site += "P856" in c
+        counts["found"] += 1
+        for what, p in {"employees": "P1128", "industry": "P452", "founded": "P571", "headquarters": "P159", "website": "P856"}.items():
+            counts[what] += p in chosen["claims"]
         picks.append((name, chosen.get("descriptions", {}).get("en", {}).get("value", "")))
-    print(f"{found} of {len(names)} companies found; employees {with_size}, industry {with_field}, founded {with_start}, headquarters {with_place}, website {with_site}")
-    print("missing", misses[:70])
-    print("picked", picks[:60])
+    print("of", len(names), counts)
+    print("missing", misses)
+    print("picked", picks)
 
 
 def survey():
-    r = client.get("https://api.github.com/repos/StackExchange/Survey/contents/packages/archive/2026")
-    print(r.status_code)
-    files = r.json()
-    for f in files:
-        print(f.get("name"), f.get("size"), f.get("download_url"))
-    pick = next((f for f in files if f["name"].endswith((".zip", ".csv")) and "schema" not in f["name"].lower()), None)
-    if not pick:
-        return
-    body = client.get(pick["download_url"]).content
-    if pick["name"].endswith(".zip"):
-        z = zipfile.ZipFile(io.BytesIO(body))
-        print(z.namelist())
-        body = z.read(next(n for n in z.namelist() if n.endswith(".csv") and "schema" not in n.lower() and not n.startswith("__")))
-    rows = list(csv.DictReader(io.StringIO(body.decode("utf-8-sig"))))
-    print("rows", len(rows), [c for c in rows[0] if c.lower() in ("country", "devtype", "convertedcompyearly", "workexp", "yearscode")])
-    pay = lambda r: float(r["ConvertedCompYearly"]) if r.get("ConvertedCompYearly") not in (None, "", "NA") else None
-    data = [r for r in rows if "data engineer" in (r.get("DevType") or "").lower()]
-    print("data engineers", len(data), "with pay", sum(pay(r) is not None for r in data))
+    r = client.get("https://media.githubusercontent.com/media/StackExchange/Survey/main/packages/archive/2026/survey_results_public.csv")
+    rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
+    print(r.status_code, "rows", len(rows), list(rows[0])[:12], [c for c in rows[0] if re.search("country|devtype|comp|exp", c, re.I)])
+    pay = lambda x: float(x["ConvertedCompYearly"]) if x.get("ConvertedCompYearly") not in (None, "", "NA") else None
+    data = [x for x in rows if "data engineer" in (x.get("DevType") or "").lower()]
+    print("data engineers", len(data), "with pay", sum(pay(x) is not None for x in data))
     for country in ("India", "United Arab Emirates", "Germany", "United States of America"):
         for label, group in (("data engineers", data), ("all", rows)):
-            values = [pay(r) for r in group if r.get("Country") == country and pay(r)]
+            values = [pay(x) for x in group if x.get("Country") == country and pay(x)]
             print(country, label, len(values), statistics.quantiles(values, n=4) if len(values) > 3 else values)
 
 
@@ -108,5 +106,5 @@ def dubai():
     print(r.status_code, r.text[:300])
 
 
-for name, work in (("rates", rates), ("price levels", prices), ("survey", survey), ("salaries", salaries), ("dubai", dubai), ("wikidata", wikidata)):
+for name, work in (("survey", survey), ("wikidata", wikidata)):
     attempt(name, work)
