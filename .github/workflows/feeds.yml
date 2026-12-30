@@ -32,6 +32,8 @@ jobs:
 
   twice:
     # The real daily run, two times in a row. The second must add no duplicates.
+    # Not beside the other job, because two readers at once are too many for some sites.
+    needs: feeds
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:

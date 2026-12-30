@@ -21,7 +21,7 @@ export interface components {
             total: number;
             /**
              * Checked
-             * @description How many were due in the last run. Each is read at least once a week
+             * @description How many were due in the last run. Those without data jobs take turns over a week or two
              */
             checked: number;
             /** Failed */

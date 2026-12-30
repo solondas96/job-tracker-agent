@@ -15,7 +15,7 @@ MAX_WAIT = 90.0
 
 # Seconds between two requests to the same site, so that thousands of boards never arrive in a burst.
 PAUSE = 0.1
-SLOWER = {"apply.workable.com": 0.25}
+SLOWER = {"apply.workable.com": 0.5, "www.arbeitnow.com": 2}
 _turns: dict[str, float] = {}
 _turns_lock = threading.Lock()
 
@@ -26,6 +26,12 @@ class FeedError(Exception):
     def __init__(self, message: str, status: int | None = None):
         super().__init__(message)
         self.status = status
+
+
+def pause(host: str, seconds: float) -> None:
+    """A site that says "too many requests" gets a break from every worker, not only from the one it told."""
+    with _turns_lock:
+        _turns[host] = max(_turns.get(host, 0), time.monotonic() + seconds)
 
 
 def take_turn(host: str) -> None:
@@ -73,9 +79,11 @@ def request(client: httpx.Client, url: str, *, attempts: int = 3, **kwargs) -> h
             problem = type(error).__name__
         if attempt + 1 < attempts:
             wait = _wait(response, attempt)
+            if response is not None and response.status_code == 429:
+                pause(httpx.URL(url).host, wait)
             log.info("%s from %s, retrying in %.0fs", problem, httpx.URL(url).host, wait)
             time.sleep(wait)
-    raise FeedError(f"{problem} after {attempts} attempts")
+    raise FeedError(f"{problem} after {attempts} attempts", response.status_code if response is not None else None)
 
 
 def get_json(client: httpx.Client, url: str, **kwargs):

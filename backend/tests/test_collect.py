@@ -242,7 +242,7 @@ def boards(count, **kwargs):
     return [FakeFeed(f"workable:b{i}", [], employer=True, found=True, **kwargs) for i in range(count)]
 
 
-def test_found_boards_are_read_weekly_or_daily_while_they_have_jobs():
+def test_found_boards_take_turns_and_are_read_daily_while_they_have_jobs():
     quiet = boards(70)
     busy = FakeFeed("workable:busy", [raw()], employer=True, found=True)
     first = run(None, busy, *quiet)
@@ -251,7 +251,9 @@ def test_found_boards_are_read_weekly_or_daily_while_they_have_jobs():
     second = run(first, busy, *quiet)
     assert 1 < second.boards[0].checked < 30 and second.runs[0].closed_jobs == 0
     start = datetime(2027, 1, 1, tzinfo=UTC)
-    assert all(sum(is_due(f, set(), start + timedelta(days=d)) for d in range(7)) == 1 for f in quiet)
+    weekly = [FakeFeed(f"ashby:b{i}", [], employer=True, found=True) for i in range(70)]
+    for days, feeds in ((14, quiet), (7, weekly)):
+        assert all(sum(is_due(f, set(), start + timedelta(days=d)) for d in range(days)) == 1 for f in feeds)
 
 
 def test_a_found_board_that_closed_loses_its_jobs_after_three_checks():
@@ -290,3 +292,40 @@ def test_history_has_one_entry_a_day_and_starts_without_a_jump():
     second.history[0].date = "2026-01-01"
     third = run(second, FakeFeed("himalayas", [raw("1"), raw("2", company="Other"), raw("3", company="Third")]))
     assert [(d.open, d.new) for d in third.history] == [(2, 1), (3, 1)]
+
+
+def test_boards_not_reached_in_time_keep_their_jobs(monkeypatch):
+    feeds = FakeFeed("jobicy", [raw("9", company="Other")]), FakeFeed("workable:x", [raw()], employer=True, found=True)
+    first = run(None, *feeds)
+    monkeypatch.setattr("app.collector.run.READ_FOR", -1)
+    second = run(first, *feeds)
+    assert len(second.jobs) == 2 and second.runs[0].closed_jobs == 0 and second.runs[0].status == "ok"
+    assert (second.boards[0].checked, second.boards[0].with_jobs) == (0, 1)
+
+
+def test_a_site_that_wants_no_more_requests_is_left_for_another_day():
+    first = run(None, FakeFeed("jobicy", []), FakeFeed("workable:x", [raw()], employer=True, found=True))
+    refused = FakeFeed("workable:x", [], found=True, error=FeedError("HTTP 429", 429))
+    second = run(first, FakeFeed("jobicy", []), refused, *boards(3))
+    assert (len(second.jobs), second.runs[0].status, second.boards[0].failed) == (1, "ok", 0)
+
+
+def test_a_job_listed_several_times_by_one_company_is_shown_once():
+    now = datetime.now(UTC)
+    feed = FakeFeed(
+        "greenhouse:acme",
+        [
+            raw("3", posted_at=now),
+            raw("1", posted_at=now - timedelta(days=9)),
+            raw("2", posted_at=now - timedelta(days=2), locations=["Germany"]),
+        ],
+    )
+    data = run(run(None, feed), feed)
+    assert {j.postings[0].external_id for j in data.jobs} == {"1", "2"}
+    assert (data.runs[0].new_jobs, data.runs[0].closed_jobs) == (0, 0)
+
+
+def test_jobs_a_forgotten_board_still_shows_after_a_year_are_left_out():
+    old = [raw("1", posted_at=datetime.now(UTC) - timedelta(days=400))]
+    assert run(None, FakeFeed("recruitee:acme", old, found=True)).jobs == []
+    assert len(run(None, FakeFeed("greenhouse:acme", old)).jobs) == 1

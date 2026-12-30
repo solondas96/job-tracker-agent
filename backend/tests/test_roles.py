@@ -31,6 +31,8 @@ from app.matching.roles import match_role
         ("Junior Data Engineer", "data_engineer", "junior"),
         ("Staff Data Engineer, Data and AI, Customer Data Platform", "ai_data", "staff"),
         ("Data Engineer Intern", "data_engineer", "junior"),
+        ("Data Engineer NCG", "data_engineer", "junior"),
+        ("Director of Product Data Engineering", "data_engineer", "manager"),
         ("Senior Associate, Data Engineer", "data_engineer", "senior"),
         ("Engineering Manager - Data Platform", "data_platform", "manager"),
         ("Director of Data Engineering", "data_engineer", "manager"),
@@ -56,6 +58,8 @@ def test_wanted_titles(title, role, level):
     [
         "Principal Electrical Engineer (Data Center)",
         "Senior Data Center Engineer",
+        "Associate Vice President (AVP): Product, Data Platforms",
+        "Senior Solutions Architect - Data Labs",
         "Mechanical Data Engineer (Mechanical + Data Engineering Required)",
         "Principal Civil Engineer - Data Center Engineering",
         "Data Entry Specialist",
