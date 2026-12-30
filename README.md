@@ -58,7 +58,7 @@ Open a job to see what the posting states, each fact with the employer's own sen
 
 | Fact | How it is read |
 | --- | --- |
-| Experience | The number of years asked for. When there are several, the highest one. Nice-to-haves do not count. |
+| Experience | The number of years asked for. When there are several, the highest one, or the lowest when a degree changes the number. Nice-to-haves do not count. |
 | Pay | As stated, and in the currencies of the two countries in your settings, at the day's exchange rates. |
 | Visa and relocation help | Offered or not offered. When a posting says both, it counts as not offered. |
 | Working hours | Turned into your own time when the posting names one time zone. |
@@ -66,6 +66,8 @@ Open a job to see what the posting states, each fact with the employer's own sen
 
 Under Filters in Browse, limit the years asked for, or show only jobs that offer visa or relocation help. The reading is done by
 fixed rules, not AI, so unusual wording can be missed. Check the original posting before you apply.
+
+![The key facts of a job, with the sentence each one comes from](docs/job.png)
 
 ### Following a job
 
