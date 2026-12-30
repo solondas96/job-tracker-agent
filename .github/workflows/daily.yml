@@ -48,7 +48,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.base_url }}/" }
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
@@ -71,8 +71,16 @@ jobs:
           uv run --no-dev python -m app.collector.run ../frontend/dist/data/jobs.json --previous "$SITE/data/jobs.json"
       - uses: actions/upload-pages-artifact@v4
         with: { path: frontend/dist }
+      # GitHub sometimes does not see the upload for a moment, so publishing waits a little and gets a second try.
+      - run: sleep 10
       - uses: actions/deploy-pages@v4
         id: deploy
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - name: Publish, second try
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
       - name: The new list is live
         env: { SITE: "${{ steps.pages.outputs.base_url }}" }
         run: |
