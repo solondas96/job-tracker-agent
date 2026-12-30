@@ -1,0 +1,64 @@
+name: Click test the live site
+
+# Opens the published site, presses everything and prints what does not hold. It changes nothing on the site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  click:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, engine: chromium, size: desktop }
+          - { os: ubuntu-latest, engine: chromium, size: phone }
+          - { os: ubuntu-latest, engine: firefox, size: desktop }
+          - { os: macos-latest, engine: webkit, size: desktop }
+          - { os: macos-latest, engine: webkit, size: phone }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node clicktest/click.mjs https://solondas96.github.io/job-tracker-agent/ ${{ matrix.engine }} ${{ matrix.size }} shots
+      - name: Pictures
+        if: always()
+        # As text in the log, because the log can be read where the files cannot.
+        run: cd shots && for f in *.jpg; do echo "PICTURE $f $(base64 < "$f" | tr -d '\n')"; done
+
+  safari:
+    strategy:
+      fail-fast: false
+      matrix: { kind: [mac, iphone] }
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: sudo safaridriver --enable
+      - if: matrix.kind == 'iphone'
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl list devices available | grep iPhone | head
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b | tail -1
+          echo "UDID=$id" >> "$GITHUB_ENV"
+      - if: matrix.kind == 'iphone'
+        run: |
+          mkdir -p shots
+          for page in "" jobs insights pay; do
+            xcrun simctl openurl booted "https://solondas96.github.io/job-tracker-agent/$page"; sleep 15
+            xcrun simctl io booted screenshot "shots/iphone-open-${page:-today}.png"
+          done
+      - run: node clicktest/safari.mjs https://solondas96.github.io/job-tracker-agent/ ${{ matrix.kind }} shots
+      - name: Pictures
+        if: always()
+        run: cd shots && for f in *.png; do sips -s format jpeg -s formatOptions 50 -Z 1100 "$f" --out "${f%.png}.jpg" >/dev/null; echo "PICTURE ${f%.png}.jpg $(base64 < "${f%.png}.jpg" | tr -d '\n')"; done

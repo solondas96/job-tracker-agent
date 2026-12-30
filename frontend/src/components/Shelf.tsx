@@ -14,7 +14,8 @@ export function Shelf({ title, children }: { title: string; children: ReactNode 
     size.observe(list)
     list.addEventListener('scroll', look, { passive: true })
     return () => { size.disconnect(); list.removeEventListener('scroll', look) }
-  }, [])
+    // Other cards change how far the row scrolls without changing its size, so look again.
+  }, [children])
   const page = (way: number) => row.current!.scrollBy({ left: way * row.current!.clientWidth * 0.8, behavior: 'smooth' })
   return (
     <section className="shelf">

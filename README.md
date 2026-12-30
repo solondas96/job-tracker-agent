@@ -233,6 +233,10 @@ npm run e2e      # browser tests on made-up jobs
 
 `SHOTS=/tmp/shots npm run e2e` also saves a picture of every screen, which is where the ones in `docs/` come from.
 
+The browser tests use made-up jobs. To press through a running copy with real ones, for example the live site, and compare what it shows
+with the job list, use `node clicktest/click.mjs <address> chromium phone /tmp/shots` in `frontend`. **Click test the live site** under Actions does
+this in Chrome, Firefox and Safari, on a computer and a phone. It only looks and changes nothing on the site.
+
 The country outlines on the map are made by `frontend/scripts/make-map.mjs` from Natural Earth, which is in the public domain.
 
 After changing `site_data.py`, run `uv run python -m app.site_data ../frontend/contract.json` and then `npm run types`.
