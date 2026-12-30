@@ -158,6 +158,18 @@ test('a job shows what the posting states, and what it leaves out', async ({ pag
   await expect(page.getByRole('button', { name: 'Show 0 jobs' })).toBeVisible()
 })
 
+test('the arrows of a shelf follow its cards', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'A phone has no arrows')
+  const place = (name: string) => page.getByRole('group', { name: 'Workplace' }).getByRole('button', { name, exact: true }).click()
+  const forward = page.getByRole('button', { name: 'Forward in Best matches' })
+  await expect(forward).toBeEnabled()
+  await place('Hybrid')
+  await expect(page.locator('.card')).toHaveCount(1)
+  await expect(forward).toBeDisabled()
+  await place('All')
+  await expect(forward).toBeEnabled()
+})
+
 test('pay that is not stated says so', async ({ page }) => {
   await openJob(page, 'Senior Data Architect')
   await expect(page.locator('.fact').filter({ has: page.getByText('Pay', { exact: true }) })).toContainText('Not stated')
