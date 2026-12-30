@@ -24,7 +24,7 @@ NOT_ABOUT = rx(
 EMPTY = rx(
     r"\bdata(?: \w+)? teams?\b|\bplatform team\b|\bteam at\b|\bdata is\b|\b(?:metrics?|data)[- ]driven company\b|\bbelieves? (?:that|in)\b|^welcome to\b|\bpeople matter\b|\bhere to\b"
     r"|\binside \w+|\bambition\b|\bserve and connect\b|\bcommitted to creating\b|\bworkflow:|\bengineering team\b|\bsafe and reliable\b|\bour (?:[\w-]+,? (?:and )?){0,4}(?:culture|teams?|engineers|people|ideas|values|principles)\b"
-    r"|\b(?:these|this|all of it|built different|we love|team-oriented|starting today)\b"
+    r"|\b(?:these|this|all of it|built different|we love|team-oriented|starting today|great teams|stakeholders|take pride|is headquartered)\b"
 )
 SAYS = (
     r"(?:is|are|was|provides?|builds?|helps?|makes?|offers?|develops?|operates?|enables?|powers?|creates?|delivers?|serves?|connects?|runs?|designs?|brings?|gives?|combines?|specializ\w+|specialis\w+"
@@ -80,21 +80,22 @@ def name_pattern(company: str) -> str:
 
 def opening(lines: list[str], company: str, trusted: bool) -> str:
     name = name_pattern(company)
-    named = re.compile(rf"^(?:(?:at|bei|hos) {name}\b|(?:the )?{name}\b[^.]{{0,60}}?\b{SAYS}\b)", re.I)
+    ours = r"(?:we|our (?:mission|purpose|goal|platform|products?))"
+    # Outside an "About us" section, "we" is often one team, so only its plainest sentences count there.
+    patterns = [
+        rf"^(?:at|bei|hos) {name}\W+{ours}\b",
+        rf"^(?:the )?{name}\b[^.]{{0,60}}?\b{SAYS}\b",
+        r"^we(?:'|’)?(?: a)?re (?:an? (?!small|new|growing|diverse|team)|the |on a mission\b)|^we (?:help|provide|offer|exist)\b|^(?:vi är|wir sind)\b",
+    ]
+    if trusted:
+        patterns += [WE_SAY.pattern, OURS.pattern, rf"\b{name}\W+(?:\w+ ){{0,3}}{SAYS}\b"]
+    describes = re.compile("|".join(patterns), re.I)
     kept: list[str] = []
     for line in lines:
         for sentence in sentences(line):
             good = len(sentence.split()) >= (3 if kept else 6) and not NOT_ABOUT.search(sentence)
             good = good and (bool(kept) or not EMPTY.search(sentence))
-            if not kept and not (
-                good
-                and (
-                    named.search(sentence)
-                    or WE_SAY.search(sentence)
-                    or trusted
-                    and (OURS.search(sentence) or re.search(name, sentence, re.I))
-                )
-            ):
+            if not kept and not (good and describes.search(sentence)):
                 continue
             if not good or len(" ".join([*kept, sentence])) > ABOUT_LIMIT:
                 return shorten(" ".join(kept or [sentence]), ABOUT_LIMIT)
