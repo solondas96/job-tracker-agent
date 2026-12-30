@@ -7,7 +7,7 @@ c = httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": "job-
 seen = collections.Counter(); began = time.monotonic(); first = None
 for i, n in enumerate(names):
     t = time.monotonic()
-    if t - began > 150: break
+    if t - began > 840: break
     r = c.get(URL.format(n)); seen[r.status_code] += 1
     if r.status_code == 429 and first is None:
         first = (i, round(t - began), {k: v for k, v in r.headers.items() if "retry" in k or "limit" in k}, str(r.url)[:60])

@@ -4,8 +4,8 @@ permissions: { contents: read }
 jobs:
   pace:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
-    strategy: { fail-fast: false, matrix: { include: [ { h: widget, p: 0.5, s: 0 }, { h: widget, p: 1, s: 100 }, { h: widget, p: 2, s: 200 }, { h: www, p: 0.3, s: 300 }, { h: www, p: 1, s: 400 } ] } }
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { include: [ { h: widget, p: 0.5, s: 0 } ] } }
     defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v6
