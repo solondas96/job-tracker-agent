@@ -278,3 +278,12 @@ def test_thousands_of_jobs_are_matched_quickly():
     began = time.monotonic()
     assert run(first, FakeFeed("himalayas", many)).runs[0].new_jobs == 0
     assert time.monotonic() - began < 15
+
+
+def test_boards_not_reached_in_time_keep_their_jobs(monkeypatch):
+    feeds = FakeFeed("jobicy", [raw("9", company="Other")]), FakeFeed("workable:x", [raw()], employer=True, found=True)
+    first = run(None, *feeds)
+    monkeypatch.setattr("app.collector.run.READ_FOR", -1)
+    second = run(first, *feeds)
+    assert len(second.jobs) == 2 and second.runs[0].closed_jobs == 0 and second.runs[0].status == "ok"
+    assert (second.boards[0].checked, second.boards[0].with_jobs) == (0, 1)

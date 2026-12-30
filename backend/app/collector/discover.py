@@ -5,8 +5,10 @@ opened once, and the ones that answer are written to OUT, which replaces `app/bo
 """
 
 import gzip
+import random
 import re
 import sys
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -32,6 +34,8 @@ CHECKS = {
     "workable": "https://apply.workable.com/api/v1/widget/accounts/{}",
     "recruitee": "https://{}.recruitee.com/api/offers/",
 }
+# Seconds for opening the boards. Any left over are kept, and the daily check finds out.
+CHECK_FOR = 15 * 60
 CASE_MATTERS = {"ashby", "smartrecruiters"}
 NOT_A_COMPANY = re.compile(
     r"^(embed|www|api|docs|j|jobs|careers?|app|help|support|static|assets|robots|sitemap)$"
@@ -76,11 +80,15 @@ def boards_in(kind: str, lines: list[str]) -> set[str]:
     return found
 
 
-def answers(client: httpx.Client, kind: str, board: str) -> bool:
+def answers(client: httpx.Client, kind: str, board: str, stop_at: float) -> tuple[bool, str]:
+    """Whether to keep the board, and what the site said."""
+    if time.monotonic() > stop_at:
+        return True, "not opened, out of time"
     try:
-        return request(client, CHECKS[kind].format(board)).status_code == 200
-    except FeedError:
-        return True  # busy or down today, which says nothing about whether it exists
+        status = request(client, CHECKS[kind].format(board), attempts=2).status_code
+        return status == 200, str(status)
+    except FeedError as error:
+        return True, str(error)  # busy or down today, which says nothing about whether it exists
 
 
 def main() -> None:
@@ -101,9 +109,15 @@ def main() -> None:
                 for board in boards_in(kind, gzip.decompress(part.content).decode("utf-8", "replace").splitlines()):
                     boards.setdefault(board.lower(), board)
             print(f"{kind}: {len(boards)} addresses in {len(blocks)} blocks of {crawl}", flush=True)
-            jobs |= {(kind, b): pool.submit(answers, client, kind, b) for b in sorted(boards.values())}
-        lines = [f"{kind} {board}" for (kind, board), job in jobs.items() if job.result()]
-    print("Boards that answer:", dict(Counter(line.split()[0] for line in lines)))
+            jobs |= {(kind, b): None for b in sorted(boards.values())}
+        stop_at = time.monotonic() + CHECK_FOR
+        # In mixed order, so that one slow site cannot hold every worker.
+        for kind, board in random.sample(list(jobs), len(jobs)):
+            jobs[kind, board] = pool.submit(answers, client, kind, board, stop_at)
+        lines = [f"{kind} {board}" for (kind, board), job in jobs.items() if job.result()[0]]
+    for (kind, said), count in sorted(Counter((kind, job.result()[1]) for (kind, _), job in jobs.items()).items()):
+        print(f"{kind}: {count} said {said}")
+    print("Boards kept:", dict(Counter(line.split()[0] for line in lines)))
     Path(sys.argv[1]).write_text("\n".join(lines) + "\n")
 
 
