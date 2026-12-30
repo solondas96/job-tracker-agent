@@ -118,7 +118,7 @@ export const noteBackup = () => backedUp.write(new Date().toISOString())
 export function restoreBackup(text: string): number {
   const backup = parse(text)
   if (!isObject(backup) || backup.app !== 'job-tracker' || backup.version !== 1 || !isTracker(backup.tracker)) {
-    throw new Error('This is not a job tracker backup, or it is damaged. Nothing was changed.')
+    throw new Error('This is not an Upstream backup, or it is damaged. Nothing was changed.')
   }
   const current = tracker.read()
   const newer = Object.entries(backup.tracker)

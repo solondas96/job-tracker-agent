@@ -189,7 +189,7 @@ def contract() -> dict:
     _, definitions = models_json_schema([(SiteData, "serialization")], ref_template="#/components/schemas/{model}")
     return {
         "openapi": "3.1.0",
-        "info": {"title": "Job tracker site data", "version": "1"},
+        "info": {"title": "Upstream site data", "version": "1"},
         "paths": {},
         "components": {"schemas": definitions["$defs"]},
     }

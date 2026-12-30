@@ -148,7 +148,7 @@ export default function Insights({ data }: { data: SiteData }) {
 
           <MyApplications />
 
-          <Card wide title="Jobs over time" note="Every job in the tracker. What you pick above does not change this chart."
+          <Card wide title="Jobs over time" note="Every job in Upstream. What you pick above does not change this chart."
             table={(data.history ?? []).length > 1 ? { head: ['Day', 'Open', 'New', 'Closed'], rows: [...data.history].reverse().map((d) => [plainDate(d.date), d.open, d.new, d.closed]) } : undefined}>
             <Trend history={data.history ?? []} />
           </Card>
