@@ -45,7 +45,8 @@ test('search and filters survive a reload', async ({ page }) => {
   await expect(page.locator('li.job')).toHaveCount(1)
   await page.getByRole('button', { name: 'Clear all filters' }).click()
   await expect(page.getByLabel('Search')).toHaveValue('')
-  await expect(page.locator('li.job').first()).toBeVisible()
+  // This button leaves together with the old list, which would otherwise be replaced while it scrolls.
+  await expect(page.getByRole('button', { name: 'Clear all filters' })).toHaveCount(0)
   await page.locator('li.job').last().scrollIntoViewIfNeeded()
   await expect(page.locator('li.job')).toHaveCount(34)
 
@@ -135,7 +136,9 @@ test('jobs can be stepped through without going back to the list', async ({ page
   const first = await title() + page.url()
   await expect(job.getByRole('button', { name: 'Previous job' })).toBeDisabled()
   await job.getByRole('button', { name: 'Next job' }).click()
-  await expect.poll(async () => (await title()) + page.url()).not.toBe(first)
+  // The address changes just before the job does, so wait for the job itself.
+  await expect(job.getByRole('button', { name: 'Previous job' })).toBeEnabled()
+  expect(await title() + page.url()).not.toBe(first)
   await page.keyboard.press('ArrowUp')
   await expect.poll(async () => (await title()) + page.url()).toBe(first)
   await page.reload()
