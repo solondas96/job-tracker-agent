@@ -14,7 +14,7 @@ It runs entirely on GitHub, at no cost: <https://solondas96.github.io/job-tracke
 | **Browse** | Every open job. Search by company, tool or title, pick a role, or filter by country, level and salary. |
 | **Insights** | Interactive charts of the whole market: where the jobs are, remote or not, skills, pay and who is hiring. |
 | **Tracker** | Your applications, from Saved to Offer or Rejected, with notes and follow-up dates. |
-| **Sources** | How many job boards and company sites were read in the last check, how many have data jobs, and why any failed. |
+| **Sources** | How many job boards and company sites were read in the last check, how many have data jobs, and why any failed. **Ready each morning** shows on which of the last 14 days the list was ready before 8 AM in India. |
 | **Settings** | The country you work from, the one you plan to move to, your CV and skills, light or dark, and your backup. |
 
 The switch at the top right of every screen changes between light and dark, and your choice is remembered. Until you use
@@ -192,8 +192,30 @@ one page at a time with a pause in between.
 1. In the repository, open Settings, then Pages, and set Source to **GitHub Actions**.
 2. Merge to `main`, or open Actions, choose **Daily check** and press **Run workflow**.
 
-GitHub sometimes starts a run hours late or skips it. Two backup times, 11:10 AM and 3:10 PM India time, then do the check.
-They do nothing when the list was already checked in the last 8 hours.
+### Starting the check on time
+
+GitHub's own timers often start hours late, so an outside clock starts the daily check. [cron-job.org](https://cron-job.org) does this for free.
+
+1. On GitHub, [make a fine-grained token](https://github.com/settings/personal-access-tokens/new). Under **Repository access** pick **Only select repositories** and this
+   repository. Under **Permissions**, **Repository permissions**, set **Actions** to **Read and write** and leave the rest. The longest time before it expires is a year.
+2. On cron-job.org, create a job with these settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | URL | `https://api.github.com/repos/solondas96/job-tracker-agent/actions/workflows/daily.yml/dispatches` |
+   | Schedule | Every day at 7:10, time zone Asia/Kolkata |
+   | Request method | POST |
+   | Header `Authorization` | `Bearer ` and then the token |
+   | Header `Accept` | `application/vnd.github+json` |
+   | Request body | `{"ref":"main"}` |
+
+3. Turn on the email for failed jobs, then press **Test run**. A new **Daily check** should appear under Actions within a minute.
+
+The token can only see and control the automatic runs of this repository. Never put it in a file here, because the repository is public.
+When it expires, cron-job.org emails you. Make a new one and replace it in the header.
+
+GitHub's timers, at 7:10 AM, 11:10 AM and 3:10 PM India time, stay as a backup. They do nothing when the list was already checked
+since 6:30 AM that morning.
 
 Publishing gets a second try when GitHub does not find the new files at once. If a daily check still fails, the site keeps the last good list, GitHub sends an email, and after 36 hours the site says so.
 
@@ -211,7 +233,7 @@ Publishing gets a second try when GitHub does not find the new files at once. If
 | Company career sites read every day | `backend/app/companies.yaml` (the name in the address of their page on Greenhouse, Lever, Ashby, SmartRecruiters, Workable or Recruitee) |
 | Countries searched on Himalayas | `SEARCH_COUNTRIES` in `backend/app/collector/run.py` |
 | Colours, spacing and motion | `frontend/src/styles.css`, and `frontend/src/colors.ts` for the company colours |
-| Times of the daily check | `cron` in `.github/workflows/daily.yml`, in UTC |
+| Time of the daily check | The schedule on cron-job.org. The backup times are `cron` in `.github/workflows/daily.yml`, in UTC. The hours that count as on time are in `frontend/src/data/checks.ts` |
 
 Pushing a change to the sources or rules on a branch runs **Check live job feeds**, which prints what each source returns.
 
