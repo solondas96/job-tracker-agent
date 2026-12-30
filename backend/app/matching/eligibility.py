@@ -159,6 +159,10 @@ def decide(
         if not worldwide_text and WORLDWIDE_TEXT.search(sentence):
             worldwide_text = shorten(sentence)
 
+    # "We cannot hire in India outside Bangalore" does not rule out a job that is listed in India.
+    if listed and listed <= excluded:
+        excluded, exclusion_text = set(), ""
+
     def result(scope: str, allowed: set[str], evidence: str) -> Eligibility:
         return Eligibility(scope, frozenset(allowed - excluded), frozenset(excluded), evidence, timezone_note)
 
