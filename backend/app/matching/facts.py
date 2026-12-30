@@ -115,6 +115,7 @@ NUMBER = {w: i for i, w in enumerate("one two three four five six seven eight ni
 SWEDISH = {w: i for i, w in enumerate("två tre fyra fem sex sju åtta nio tio".split(), 2)}
 COUNT = {"zero": 0, **NUMBER, **SWEDISH}
 COUNTS = "|".join(COUNT)
+WISH = rx(r"\b(?:ideally|preferably|gärna|helst|idealerweise|vorzugsweise)\b")
 YEARS = rx(
     rf"(?<![\d.,$€£-])\b(\d{{1,2}}|{COUNTS})\s*(?:\(\d{{1,2}}\)\s*)?\+?\s*(?:(?:-|–|—|to|till)\s*(?:\d{{1,2}}|{COUNTS})\s*\+?)?\s*"
     r"(?:or more |plus )?(?:years?|yrs?|jahre?|års?)\b"
@@ -138,7 +139,13 @@ def years_needed(description: str) -> tuple[int | None, str]:
     for line in description.splitlines():
         section = heading_of(line) or section
         for sentence in sentences(line):
-            if section == "nice" or NICE_SENTENCE.search(sentence) or NOT_YOURS.search(sentence):
+            if section == "nice" or NOT_YOURS.search(sentence):
+                continue
+            # "4+ years, ideally in finance" asks for four. "Ideally 4 years" asks for none.
+            wish = WISH.search(sentence)
+            if wish:
+                sentence = sentence[: wish.start()]
+            elif NICE_SENTENCE.search(sentence):
                 continue
             found = [COUNT[m[1].lower()] if m[1].lower() in COUNT else int(m[1]) for m in YEARS.finditer(sentence)]
             found = [n for n in found if 0 < n <= 20]
@@ -156,13 +163,15 @@ NO = (
 )
 SPONSOR = r"(?:sponsor(?:s|ed|ing|ship)?\b|\bvisas?\b|\bwork permits?\b)"
 HELP = r"(?:offer|provid|support|assist|help|available|cover|sponsor|packages?|bonus|allowance|budget|stipend|reimburse|paid|possible|open to|eligible)\w*"
+# "Company-sponsored insurance" is common, so an offer has to name the visa, or sponsorship itself.
+SPONSOR_YES = r"(?:\bvisas?\b|\bwork permits?\b|\bgreen cards?\b|\bh-?1b\b|\bimmigration\b|\bsponsorship\b)"
 VISA_HINT = rx(SPONSOR)
 VISA_NO = rx(
     rf"{NO}[^.;\n]{{0,90}}{SPONSOR}|{SPONSOR}[^.;\n]{{0,60}}(?:{NO}|:\s*no\b)|(?:must|need to|required to)[^.;\n]{{0,60}}(?:valid|existing|own|current) (?:work )?(?:visa|permit)"
 )
 VISA_YES = rx(
-    rf"{SPONSOR}[^.;\n]{{0,50}}\b{HELP}|\b(?:offer|provid|support|assist|help|cover|arrang|handl|will|can|do|happy to|able to|open to)\w*\b[^.;\n]{{0,40}}{SPONSOR}"
-    rf"|^\W*(?:visa|work permit)[\w &,/+-]{{0,40}}(?:sponsorship|support|assistance|help)\W*$|{SPONSOR}[^.;\n]{{0,25}}:\s*yes"
+    rf"{SPONSOR_YES}[^.;\n]{{0,50}}\b{HELP}|\b(?:offer|provid|support|assist|help|cover|arrang|handl|will|can|do|happy to|able to|open to)\w*\b[^.;\n]{{0,40}}{SPONSOR_YES}"
+    rf"|^\W*(?:visa|work permit)[\w &,/+-]{{0,40}}(?:sponsorship|support|assistance|help)\W*$|{SPONSOR_YES}[^.;\n]{{0,25}}:\s*yes"
 )
 # Working on visas, or a payment card, is not an offer.
 VISA_OTHER = rx(
@@ -270,7 +279,7 @@ LANGUAGE = {
 }
 MENTIONS = {
     "degree": rx(
-        r"\b(?:bachelor|master)(?:(?:'|’)?s)?(?:(?:'|’)?s)? (?:degree|or|in|of|/)|\b(?:university|college|computer science|technical|relevant) degree\b|\bdegree in\b|\bb\.?(?:sc|tech|e)\b\.?"
+        r"\bbachelor|\bmaster(?:(?:'|’)s|s(?:'|’)?) (?:degree|or|in|/)|\bmaster(?:(?:'|’)?s)? degree\b|\b(?:university|college|computer science|technical|relevant|advanced) degree\b|\bdegree in\b|\bb\.?(?:sc|tech)\b|\bb\.e\."
     ),
     "equity": rx(
         r"\bstock options?\b|\brsus?\b|\besop\b|\bequity (?:package|grant|options?|compensation|stake|participation|plan|program)|\b(?:and|\+|plus|&|,|meaningful|competitive|generous) equity\b"

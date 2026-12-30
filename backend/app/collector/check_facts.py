@@ -16,7 +16,7 @@ from app.collector.sources.companies import load_boards, load_companies
 from app.collector.sources.jobicy import Jobicy
 from app.collector.sources.platsbanken import Platsbanken
 from app.collector.store import prepare
-from app.matching.facts import heading_of
+from app.matching.facts import MENTIONS, heading_of
 from app.matching.text import sentences, shorten
 from app.site_data import Job
 
@@ -26,7 +26,9 @@ HINTS = {
     "relocation": re.compile(r"\brelocat", re.I),
     "hours": re.compile(r"time ?zone|overlap|working hours|core hours", re.I),
     "pay": re.compile(r"[$€£₹] ?\d[\d,.]{2,}|\b(USD|EUR|GBP|INR|AED) ?\d|\d ?(USD|EUR|GBP|INR|AED)\b", re.I),
-    "languages": re.compile(r"\b(fluen|proficien|native)\w*|\b(german|french|dutch|spanish|arabic|swedish|polish|mandarin)\b", re.I),
+    "languages": re.compile(
+        r"\b(fluen|proficien|native)\w*|\b(german|french|dutch|spanish|arabic|swedish|polish|mandarin)\b", re.I
+    ),
 }
 
 
@@ -72,6 +74,12 @@ def show(number: int, job: Job, text: str) -> None:
     )
     headings = [(line, heading_of(line)) for line in text.splitlines()]
     print("  HEADINGS", [f"{kind}: {shorten(line, 50)}" for line, kind in headings if kind][:14])
+    for name, pattern in MENTIONS.items():
+        if at := pattern.search(text):
+            print(f"    {name} > {shorten(text[max(0, at.start() - 40) : at.end() + 40].replace(chr(10), ' / '), 110)}")
+    print(
+        f"    visa from: {job.visa_evidence}\n    move from: {job.relocation_evidence}\n    years from: {job.years_evidence}"
+    )
     for name, hint in HINTS.items():
         for sentence in [s for s in sentences(text) if hint.search(s)][:5]:
             at = hint.search(sentence).start()

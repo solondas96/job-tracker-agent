@@ -46,8 +46,11 @@ test('search and filters survive a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear all filters' }).click()
   await expect(page.getByLabel('Search')).toHaveValue('')
   await expect(page.locator('li.job').first()).toBeVisible()
-  await page.locator('li.job').last().scrollIntoViewIfNeeded()
-  await expect(page.locator('li.job')).toHaveCount(34)
+  // The list grows while it scrolls, so a row can be replaced in the middle of a scroll.
+  await expect(async () => {
+    await page.locator('li.job').last().scrollIntoViewIfNeeded({ timeout: 1000 })
+    await expect(page.locator('li.job')).toHaveCount(34, { timeout: 1000 })
+  }).toPass()
 
   await page.getByRole('button', { name: 'Filters' }).click()
   await page.getByRole('checkbox', { name: 'Not open to India' }).click()

@@ -156,6 +156,13 @@ def test_odd_text_is_read_quickly():
         ("Minst fem års erfarenhet inom datarelaterade roller", 5),
         ("Minst 5 års erfarenhet krävs\nVi ser gärna att du har 6–7 års erfarenhet", 5),
         ("Requirements\n3+ years in data platforms\nBest Place to Work 7 years in a row", 3),
+        ("1+ years of hands-on experience in data engineering, ideally with large-scale systems", 1),
+        ("Ideally 4 years of experience in data engineering", None),
+        ("Minst 5 års relevant arbetslivserfarenhet, helst 10 år eller mer.", 5),
+        (
+            "Experience in Data Engineering: A minimum of 5 years of experience in data engineering, with exposure to cloud",
+            5,
+        ),
         ("Requirements\nBS or equivalent plus 8 years experience\nMS or equivalent plus 3 years experience", 8),
     ],
 )
@@ -193,3 +200,23 @@ def test_headings_seen_in_real_postings(line, kind):
 def test_a_pay_range_on_its_own_line():
     assert read_pay("Annual range\n$153,000—$376,000 USD") == Pay(153000, 376000, "USD", "year")
     assert read_pay("$160,000 - $190,000 (CAD)") == Pay(160000, 190000, "CAD", "year")
+
+
+@pytest.mark.parametrize(
+    ("text", "visa"),
+    [
+        ("US employees are automatically covered under Acme-sponsored life insurance", "unstated"),
+        ("Company Sponsored Conferences & Events", "unstated"),
+        ("Visa sponsorship and green card support for qualified candidates.", "offered"),
+        ("We are able to offer visa sponsorship for this role", "offered"),
+        ("We are unable to sponsor candidates for this role", "not_offered"),
+    ],
+)
+def test_visa_in_real_wording(text, visa):
+    assert read_facts(text).visa == visa
+
+
+def test_a_degree_is_only_noted_when_named():
+    assert "degree" not in read_facts("You will be a master of pipelines. B2B experience.").mentions
+    for text in ("Bachelor’s degree in CS", "BSc or similar", "Master's in statistics", "A degree in computer science"):
+        assert "degree" in read_facts(text).mentions
