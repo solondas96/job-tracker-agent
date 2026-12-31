@@ -182,7 +182,7 @@ installed app starts empty, so connect it to your notes too.
 
 | Source | What it covers | How often |
 | --- | --- | --- |
-| About 160 chosen companies | Their own career pages, listed in `backend/app/companies.yaml` | Daily |
+| About 170 chosen companies | Their own career pages, listed in `backend/app/companies.yaml` | Daily |
 | About 10,400 other company job boards | Every company page found on Greenhouse, Ashby, SmartRecruiters, Workable and Recruitee, listed in `backend/app/boards.txt` | Daily while they have data jobs, otherwise once a week, or every two weeks on Workable, which limits how much can be read |
 | Himalayas and Jobicy | Remote jobs worldwide | Daily |
 | Arbeitnow | Jobs in Europe, mostly Germany | Daily |
@@ -197,6 +197,9 @@ the next daily check, so a new list of boards takes about a week to be read in f
 The company boards were found in [Common Crawl](https://commoncrawl.org), an open archive of the web. To look for new ones
 every few months, open Actions, choose **Find company boards** and press **Run workflow**. Then download `boards` from the
 finished run and replace `backend/app/boards.txt` with it.
+
+Lever's boards are not in that archive, so they are added by hand to `backend/app/companies.yaml`. Open the board first and
+check whose it is: the address `porter`, for example, belongs to a US health company and not to the Indian logistics one.
 
 LinkedIn, Indeed and Naukri do not allow automated reading, so jobs posted only there are missing. Each site is asked for
 one page at a time with a pause in between.

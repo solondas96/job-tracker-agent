@@ -107,6 +107,11 @@ lever:
   tryjeeves: Jeeves
   sysdig: Sysdig
   toptal: Toptal
+  aldar: Aldar
+  hevodata: Hevo Data
+  acceldata: Acceldata
+  egen: Egen
+  pocketfm: Pocket FM
 ashby:
   supabase: Supabase
   trust-wallet: Trust Wallet
@@ -165,3 +170,8 @@ ashby:
   atlan: Atlan
   omni: Omni
   truelayer: TrueLayer
+  ziina: Ziina
+  leantech: Lean Technologies
+  thoughtworks: Thoughtworks
+smartrecruiters:
+  swiggy: Swiggy
