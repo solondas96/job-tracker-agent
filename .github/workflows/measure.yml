@@ -1,0 +1,11 @@
+name: Measure
+on: { push: { branches: [claude/project-thread-f1xn3c], paths: [measure/**] } }
+permissions: { contents: read }
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --no-dev --project backend python measure/lever.py
