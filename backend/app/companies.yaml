@@ -110,6 +110,8 @@ lever:
   aldar: Aldar
   hevodata: Hevo Data
   acceldata: Acceldata
+  egen: Egen
+  pocketfm: Pocket FM
 ashby:
   supabase: Supabase
   trust-wallet: Trust Wallet
@@ -171,6 +173,5 @@ ashby:
   ziina: Ziina
   leantech: Lean Technologies
   thoughtworks: Thoughtworks
-  deliveroo: Deliveroo
 smartrecruiters:
   swiggy: Swiggy
