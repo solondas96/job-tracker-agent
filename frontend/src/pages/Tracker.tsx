@@ -6,7 +6,8 @@ import { JobLink } from '../components/JobLink'
 import { Screen } from '../components/Screen'
 import { useToast } from '../data/toast'
 import type { SiteData } from '../data/jobs'
-import { putBack, track, TRACKER_STATUSES, type TrackerEntry, type TrackerStatus, useLastBackup, useTracker } from '../data/storage'
+import { putBack, safe, track, TRACKER_STATUSES, type TrackerEntry, type TrackerStatus, useLastBackup, useTracker } from '../data/storage'
+import { useSync } from '../data/sync'
 import { isPast, plainDate, STATUSES } from '../format'
 
 const WEEK = 7 * 86_400_000
@@ -15,6 +16,8 @@ export function Tracker({ data }: { data: SiteData }) {
   const all = useTracker()
   const entries = Object.values(all).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const lastBackup = useLastBackup()
+  const connected = safe.use() !== null
+  const { problem } = useSync()
   const toast = useToast()
   const [over, setOver] = useState<TrackerStatus | null>(null)
   const listed = new Set(data.jobs.map((job) => job.id))
@@ -46,8 +49,10 @@ export function Tracker({ data }: { data: SiteData }) {
           <p>Press the bookmark on a job and it appears here, ready to move from saved to offer.</p>
           <Link className="pill" to="/">See today&rsquo;s jobs</Link>
         </div>
-      ) : needsBackup ? (
-        <p className="lead">These notes are kept only in this browser. <Link to="/settings">Download a backup</Link></p>
+      ) : problem ? (
+        <p className="lead" role="alert">Your last changes are only in this browser. <Link to="/settings">See why</Link></p>
+      ) : needsBackup && !connected ? (
+        <p className="lead">These notes are kept only in this browser. <Link to="/settings">Keep them safe</Link></p>
       ) : null}
       {entries.length ? (
         <div className="board">

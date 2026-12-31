@@ -358,6 +358,11 @@ summary { cursor: pointer; color: var(--tint); min-height: 44px; padding: .6rem 
 .settings .segmented { max-width: 420px; }
 .settings .hint { margin: .6rem 0 0; }
 .backup p { max-width: 62ch; margin-top: .6rem; color: var(--quiet); }
+.backup .row p { margin: 0; } .backup .row p:not(.hint) { color: var(--ink); }
+.steps { max-width: 62ch; margin: .8rem 0 1.1rem; padding-left: 1.3rem; display: grid; gap: .5rem; color: var(--quiet); }
+.backup .group + p, .backup .problem { margin-top: 1rem; }
+.backup input:not([type='file']) { flex: 1; min-width: 0; max-width: 24rem; text-align: right; border: 0; background: none; color: var(--ink); font: inherit; }
+.backup a.value { overflow-wrap: anywhere; }
 .form-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
 .form-actions .pill { min-height: 44px; }
 .file { overflow: hidden; }
